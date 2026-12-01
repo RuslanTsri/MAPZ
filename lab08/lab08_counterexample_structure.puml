@@ -1,0 +1,24 @@
+@startuml
+' Контрприклад Alloy Analyzer до твердження БезПовторуСтрави (Лаб. 8, Т2), межа 2
+title check БезПовторуСтрави for 2 — знайдено контрприклад
+skinparam defaultFontName "DejaVu Sans"
+object "Клієнт0" as К0 #F1E8FA
+object "Замовлення0" as З0 #E3EEFB
+object "Оплата0" as О0 #E9F6E9
+object "ПозиціяЗамовлення0" as П0 #FFF4D6
+object "ПозиціяЗамовлення1" as П1 #FFF4D6
+object "Страва0" as С0 #FDE2E2
+object "Заклад0" as Зк0 #FBEBDD
+
+З0 --> К0 : клієнт
+З0 --> О0 : оплата
+З0 --> П0 : позиції
+З0 --> П1 : позиції
+П0 -[#C0392B,bold]-> С0 : <color:#C0392B>страва</color>
+П1 -[#C0392B,bold]-> С0 : <color:#C0392B>страва</color>
+Зк0 --> С0 : меню
+
+legend bottom
+  <color:#C0392B>**порушення:**</color> дві позиції одного замовлення посилаються на ту саму страву
+endlegend
+@enduml

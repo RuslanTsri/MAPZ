@@ -1,0 +1,24 @@
+@startuml
+node "Мобільний пристрій клієнта" as ClientNode {
+  artifact "bookstore-app.apk" as ClientArtifact
+}
+node "Веб-сервер (Nginx)" as WebNode {
+  artifact "frontend-bundle.js" as WebArtifact
+}
+node "Сервер застосунків" as AppNode {
+  artifact "order-service.jar" as OrderArtifact
+  artifact "payment-service.jar" as PayArtifact
+  artifact "notification-service.jar" as NotifyArtifact
+}
+node "Сервер бази даних" as DbNode {
+  artifact "orders-db (PostgreSQL)" as DbArtifact
+}
+node "Платіжний шлюз (зовнішня система)" as PayGatewayNode {
+  artifact "payment-gateway-api" as PayGwArtifact
+}
+
+ClientNode --> WebNode : HTTPS
+WebNode --> AppNode : REST/JSON
+AppNode --> DbNode : TCP/IP (SQL)
+AppNode --> PayGatewayNode : HTTPS (REST API)
+@enduml

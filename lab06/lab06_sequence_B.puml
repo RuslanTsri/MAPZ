@@ -1,0 +1,45 @@
+@startuml
+title Сценарій Б: скасування замовлення клієнтом
+skinparam sequenceMessageAlign center
+
+actor "Клієнт" as U
+participant "ДодатокКлієнта" as C
+participant "СервісЗамовлень" as S
+participant "Замовлення" as O
+participant "СервісОплати" as P
+participant "Продавець" as R
+
+U -> C : скасувати(замовлення)
+activate C
+C -> S : скасуватиЗамовлення(id)
+activate S
+S -> O : отриматиСтатус()
+activate O
+O --> S : статус
+deactivate O
+
+alt статус «Очікує оплати» або «Активне»
+  S -> O : скасувати()
+  activate O
+  O --> S : скасовано
+  deactivate O
+  opt оплата вже проведена
+    S -> P : повернутиКошти(сума)
+    activate P
+    P --> S : кошти повернено
+    deactivate P
+  end
+  par
+    S ->> R : сповістити(замовлення)
+  else
+    S ->> C : надіслатиПідтвердженняСкасування()
+  end
+  S --> C : скасовано
+  C --> U : показати «Замовлення скасовано»
+else статус «В дорозі» або «Доставлено»
+  S --> C : відмова(причина)
+  C --> U : показати «Скасування неможливе»
+end
+deactivate S
+deactivate C
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+component "Веб-клієнт" as Web
+component "API Gateway" as Gateway
+component "Сервіс замовлень" as OrderSvc
+component "Сервіс оплати" as PaySvc
+component "Сервіс доставки" as DeliverySvc
+component "Модуль сповіщень" as NotifySvc
+database "База даних замовлень" as DB
+
+interface "IOrders" as IOrders
+interface "IPayments" as IPayments
+interface "IDelivery" as IDelivery
+
+Web ..> Gateway
+Gateway -- IOrders
+IOrders - OrderSvc
+Gateway -- IPayments
+IPayments - PaySvc
+OrderSvc -- IDelivery
+IDelivery - DeliverySvc
+OrderSvc ..> NotifySvc : <<use>>
+OrderSvc --> DB
+@enduml

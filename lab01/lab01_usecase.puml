@@ -1,0 +1,47 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Клієнт (гість)" as Guest
+actor "Зареєстрований клієнт" as RegClient
+actor "Продавець" as Seller
+actor "Кур'єр" as Courier
+actor "Адміністратор" as Admin
+actor "Платіжна система" as Payment
+actor "Служба доставки" as Delivery
+
+rectangle "Онлайн-магазин книг" {
+  usecase "Переглянути каталог книг" as UC1
+  usecase "Зареєструватися в системі" as UC2
+  usecase "Увійти в систему" as UC3
+  usecase "Додати книгу до кошика" as UC4
+  usecase "Оформити замовлення" as UC5
+  usecase "Оплатити замовлення" as UC6
+  usecase "Застосувати промокод" as UC7
+  usecase "Скасувати замовлення" as UC8
+  usecase "Керувати каталогом книг" as UC9
+  usecase "Обробити повернення" as UC10
+  usecase "Доставити замовлення" as UC11
+  usecase "Замовити з доставкою" as UC12
+  usecase "Замовити з самовивозом" as UC13
+}
+
+Guest --> UC1
+Guest --> UC2
+RegClient --> UC3
+RegClient --> UC4
+RegClient --> UC5
+RegClient --> UC8
+UC5 .> UC6 : <<include>>
+UC7 .> UC5 : <<extend>>
+UC12 --|> UC5
+UC13 --|> UC5
+Seller --> UC9
+Admin --> UC9
+Admin --> UC10
+Courier --> UC11
+Payment --> UC6
+Delivery --> UC11
+
+RegClient --|> Guest
+@enduml
