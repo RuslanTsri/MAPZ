@@ -1,0 +1,22 @@
+<mxfile host="drawio-plugin" modified="2026-12-04T09:15:45.369Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36" version="22.1.22" etag="5rHfxinnKsvt2lhHj6Bq" type="embed">
+  <diagram id="tempo-metrics-class-test" name="Test Class Diagram">
+    <mxGraphModel dx="373" dy="519" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="team" value="Команда&#xa;──────────────&#xa;назва: String" style="swimlane;html=1;startSize=30;horizontal=1;rounded=0;whiteSpace=wrap;" parent="1" vertex="1">
+          <mxGeometry x="150" y="160" width="190" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="player" value="Гравець&#xa;──────────────&#xa;ім’я: String" style="swimlane;html=1;startSize=30;horizontal=1;rounded=0;whiteSpace=wrap;" parent="1" vertex="1">
+          <mxGeometry x="500" y="180" width="190" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="membership" value="склад" style="edgeStyle=none;html=1;startArrow=diamond;startFill=1;endArrow=none;" parent="1" source="team" target="player" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="340" y="230" as="sourcePoint" />
+            <mxPoint x="500" y="230" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

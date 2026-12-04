@@ -2,46 +2,47 @@
 left to right direction
 skinparam packageStyle rectangle
 
-actor "Клієнт (гість)" as Guest
-actor "Зареєстрований клієнт" as RegClient
-actor "Продавець" as Seller
-actor "Кур'єр" as Courier
-actor "Адміністратор" as Admin
-actor "Платіжна система" as Payment
-actor "Служба доставки" as Delivery
+actor "Тренер" as Coach
+actor "Спортсмен" as Athlete
+actor "Bluetooth-сенсор часу" as Sensor
+actor "Сервіс електронної пошти" as Email
+actor "REST API сервера\nЖитомирської політехніки" as PolyAPI
+actor "Сервіс OTA-оновлень\nExpo Updates" as OTA
 
-rectangle "Онлайн-магазин книг" {
-  usecase "Переглянути каталог книг" as UC1
-  usecase "Зареєструватися в системі" as UC2
-  usecase "Увійти в систему" as UC3
-  usecase "Додати книгу до кошика" as UC4
-  usecase "Оформити замовлення" as UC5
-  usecase "Оплатити замовлення" as UC6
-  usecase "Застосувати промокод" as UC7
-  usecase "Скасувати замовлення" as UC8
-  usecase "Керувати каталогом книг" as UC9
-  usecase "Обробити повернення" as UC10
-  usecase "Доставити замовлення" as UC11
-  usecase "Замовити з доставкою" as UC12
-  usecase "Замовити з самовивозом" as UC13
+rectangle "Мобільний застосунок Tempo Metrics" {
+  usecase "Увійти через Email" as UC1
+  usecase "Керувати командами" as UC2
+  usecase "Імпортувати список\nгравців" as UC3
+  usecase "Імпортувати список\nіз CSV" as UC4
+  usecase "Імпортувати список\nіз XLSX" as UC5
+  usecase "Створити тренувальну\nсесію" as UC6
+  usecase "Провести спортивне тестування" as UC7
+  usecase "Зареєструвати результат\nтестування" as UC8
+  usecase "Переглянути командні\nй загальні рейтинги" as UC9
+  usecase "Експортувати аналітику\nдля тренерського штабу" as UC10
+  usecase "Синхронізувати дані\nз REST API" as UC11
+  usecase "Отримати OTA-оновлення" as UC12
 }
 
-Guest --> UC1
-Guest --> UC2
-RegClient --> UC3
-RegClient --> UC4
-RegClient --> UC5
-RegClient --> UC8
-UC5 .> UC6 : <<include>>
-UC7 .> UC5 : <<extend>>
-UC12 --|> UC5
-UC13 --|> UC5
-Seller --> UC9
-Admin --> UC9
-Admin --> UC10
-Courier --> UC11
-Payment --> UC6
-Delivery --> UC11
-
-RegClient --|> Guest
+Coach --> UC1
+Athlete --> UC1
+Email --> UC1
+Coach --> UC2
+Coach --> UC3
+Coach --> UC4
+Coach --> UC5
+Coach --> UC6
+Coach --> UC7
+Athlete --> UC7
+UC7 .> UC8 : <<include>>
+Sensor --> UC8
+Coach --> UC9
+UC10 .> UC9 : <<extend>>
+Coach --> UC10
+Coach --> UC11
+Athlete --> UC11
+PolyAPI --> UC11
+OTA --> UC12
+UC4 -|> UC3
+UC5 -|> UC3
 @enduml

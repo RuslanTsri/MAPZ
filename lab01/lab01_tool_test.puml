@@ -1,0 +1,13 @@
+@startuml
+title Тестова діаграма класів Tempo Metrics
+
+class Команда {
+  назва: String
+}
+
+class Гравець {
+  ім'я: String
+}
+
+Команда "1" o-- "0..*" Гравець : склад
+@enduml
