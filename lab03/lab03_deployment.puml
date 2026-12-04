@@ -1,24 +1,47 @@
 @startuml
-node "Мобільний пристрій клієнта" as ClientNode {
-  artifact "bookstore-app.apk" as ClientArtifact
-}
-node "Веб-сервер (Nginx)" as WebNode {
-  artifact "frontend-bundle.js" as WebArtifact
-}
-node "Сервер застосунків" as AppNode {
-  artifact "order-service.jar" as OrderArtifact
-  artifact "payment-service.jar" as PayArtifact
-  artifact "notification-service.jar" as NotifyArtifact
-}
-node "Сервер бази даних" as DbNode {
-  artifact "orders-db (PostgreSQL)" as DbArtifact
-}
-node "Платіжний шлюз (зовнішня система)" as PayGatewayNode {
-  artifact "payment-gateway-api" as PayGwArtifact
+title Tempo Metrics — логічна схема розгортання
+left to right direction
+skinparam componentStyle uml2
+
+node "Мобільний пристрій\nAndroid / iOS" as Mobile {
+  artifact "TempoMetrics mobile bundle\nReact Native + TypeScript" as App
+  artifact "src/views/SessionsTeam.tsx" as Views
+  artifact "src/components/SensorCard.tsx" as SensorView
+  artifact "src/services/sportsServices.ts" as SportsService
+  artifact "src/services/SyncManager.ts" as SyncManager
+  artifact "src/types/*.ts" as Types
 }
 
-ClientNode --> WebNode : HTTPS
-WebNode --> AppNode : REST/JSON
-AppNode --> DbNode : TCP/IP (SQL)
-AppNode --> PayGatewayNode : HTTPS (REST API)
+node "Bluetooth-пристрій\nсенсор часу" as BLEDevice {
+  artifact "GATT measurement service" as GATT
+}
+
+node "Сервер застосунку\nЖитомирської політехніки" as AppServer {
+  artifact "Tempo Metrics REST API\nNode.js / TypeScript" as APIArtifact
+  artifact "Team, player, session, result endpoints" as Endpoints
+}
+
+node "Вузол даних\nсервер Політехніки" as DataServer {
+  database "Tempo Metrics relational store\nTeams · Players · Sessions · Results" as DBArtifact
+}
+
+cloud "Сервіс доставки Email" as EmailService {
+  artifact "Email authentication endpoint" as EmailArtifact
+}
+
+cloud "Сервіс OTA-доставки\nExpo Updates" as Updates {
+  artifact "JavaScript bundle updates" as UpdateArtifact
+}
+
+Mobile --> BLEDevice : Bluetooth LE / GATT
+Mobile --> AppServer : HTTPS · REST/JSON
+AppServer --> DataServer : TCP/IP · DB driver
+Mobile --> EmailService : HTTPS · API автентифікації
+Mobile --> Updates : HTTPS · OTA bundle
+
+note bottom of DataServer
+  Сервер Політехніки замінює Supabase.
+  Конкретний рушій БД та фізична топологія КЗ не уточнює;
+  схема показана логічно, без вигаданих адрес і ресурсів.
+end note
 @enduml

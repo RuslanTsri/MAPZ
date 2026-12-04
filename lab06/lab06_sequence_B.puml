@@ -1,45 +1,52 @@
 @startuml
-title Сценарій Б: скасування замовлення клієнтом
-skinparam sequenceMessageAlign center
+title Tempo Metrics — UC11: офлайн-first синхронізація з REST API
+actor "Тренер" as Coach
+participant "Мобільний застосунок" as App
+participant "SyncManager" as Sync
+database "Локальне сховище" as Store
+participant "REST API Політехніки" as API
+actor "Expo Updates" as OTA
 
-actor "Клієнт" as U
-participant "ДодатокКлієнта" as C
-participant "СервісЗамовлень" as S
-participant "Замовлення" as O
-participant "СервісОплати" as P
-participant "Продавець" as R
+Coach -> App : синхронізувати()
+activate App
+App -> Sync : run()
+activate Sync
+Sync -> Sync : визначитиПріоритет()
+Sync -> Store : getQueue()
+activate Store
+Store --> Sync : result[], player[], session[]
+deactivate Store
 
-U -> C : скасувати(замовлення)
-activate C
-C -> S : скасуватиЗамовлення(id)
-activate S
-S -> O : отриматиСтатус()
-activate O
-O --> S : статус
-deactivate O
-
-alt статус «Очікує оплати» або «Активне»
-  S -> O : скасувати()
-  activate O
-  O --> S : скасовано
-  deactivate O
-  opt оплата вже проведена
-    S -> P : повернутиКошти(сума)
-    activate P
-    P --> S : кошти повернено
-    deactivate P
+alt [стан сесії = ОчікуєСинхронізації]
+  create "Payload (черга)" as Payload
+  Sync -> Payload : упакувати(result[])
+  activate Payload
+  Sync ->> API : POST /sync {payload}
+  activate API
+  alt [API доступний]
+    API --> Sync : 200 {acceptedIds}
+    Sync -> Store : markSynced(acceptedIds)
+    Sync -> Payload : destroy()
+    destroy Payload
+  else [мережа недоступна]
+    API --> Sync : timeout
+    Sync -> Store : enqueue(payload)
+    Sync ->> Coach : статус "очікує синхронізації"
   end
-  par
-    S ->> R : сповістити(замовлення)
-  else
-    S ->> C : надіслатиПідтвердженняСкасування()
-  end
-  S --> C : скасовано
-  C --> U : показати «Замовлення скасовано»
-else статус «В дорозі» або «Доставлено»
-  S --> C : відмова(причина)
-  C --> U : показати «Скасування неможливе»
+  deactivate API
+  deactivate Payload
+else [стан сесії = Чернетка або Призупинена]
+  Sync ->> Coach : синхронізація не застосовна
 end
-deactivate S
-deactivate C
+
+opt [є доступне OTA-оновлення]
+  App ->> OTA : GET /ota/check
+  OTA --> App : version 2.1.0
+  App ->> Coach : запропонувати оновлення
+end
+
+Sync --> App : звіт синхронізації
+deactivate Sync
+App --> Coach : завершено
+deactivate App
 @enduml

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tempo Metrics — Прототип спортивних тестувань (ЖТДУ / ФК Полісся)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">TM</div>
+      <div>
+        <h1>Tempo Metrics</h1>
+        <p class="subtitle">Innovation HUB Житомирської політехніки · ФК «Полісся»</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <span id="userBadge" class="badge badge-muted">Гість (не авторизовано)</span>
+      <label class="toggle">
+        <input type="checkbox" id="onlineToggle" checked />
+        <span id="onlineLabel">REST API ЖТДУ: Онлайн</span>
+      </label>
+      <button id="syncNowBtn" class="btn btn-secondary">Синхронізувати (<span id="syncQueueCount">0</span>)</button>
+      <button id="otaCheckBtn" class="btn btn-outline">OTA Expo Updates</button>
+      <button id="resetSeedBtn" class="btn btn-danger-outline" title="Скинути до початкових seed-даних">Скинути Seed</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="toast hidden"></div>
+
+    <section class="grid-2">
+      <!-- UC1: Вхід через Email -->
+      <article class="card">
+        <h2>UC1 · Вхід через Email</h2>
+        <form id="loginForm" class="row-form">
+          <input type="email" id="loginEmail" placeholder="coach@polissya.ztu.edu.ua" value="coach@polissya.ztu.edu.ua" required />
+          <select id="loginRole">
+            <option value="Тренер">Тренер</option>
+            <option value="Спортсмен">Спортсмен</option>
+          </select>
+          <button type="submit" class="btn btn-primary">Увійти</button>
+        </form>
+        <p class="hint">Seed-користувачі: <code>coach@polissya.ztu.edu.ua</code> (Тренер), <code>tsymbalyuk@ztu.edu.ua</code> (Спортсмен).</p>
+      </article>
+
+      <!-- UC12: OTA-оновлення Expo Updates -->
+      <article class="card">
+        <h2>UC12 · Expo Updates (OTA)</h2>
+        <div id="otaStatus" class="ota-box"></div>
+        <div class="actions">
+          <button id="applyOtaBtn" class="btn btn-primary hidden">Встановити OTA-оновлення</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <!-- UC2: Керування командами -->
+      <article class="card">
+        <h2>UC2 · Команди (CRUD)</h2>
+        <form id="teamForm" class="row-form">
+          <input type="text" id="teamName" placeholder="Назва команди" required />
+          <input type="text" id="teamCategory" placeholder="Категорія (напр. Футбол)" />
+          <button type="submit" class="btn btn-primary">Створити</button>
+        </form>
+        <ul id="teamsList" class="list"></ul>
+      </article>
+
+      <!-- UC3, UC4, UC5: Імпорт гравців CSV / XLSX -->
+      <article class="card">
+        <h2>UC3–UC5 · Імпорт гравців (CSV / XLSX)</h2>
+        <div class="row-form">
+          <select id="importTeamSelect"></select>
+          <input type="file" id="importFileInput" accept=".csv,.xlsx" />
+          <button id="loadSampleCsvBtn" type="button" class="btn btn-outline">Приклад CSV</button>
+        </div>
+        <div id="importPreview" class="preview-box hidden">
+          <p id="importSummary"></p>
+          <ul id="importErrors" class="error-list"></ul>
+          <button id="commitImportBtn" class="btn btn-primary">Підтвердити імпорт валідних</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <!-- UC6: Створення тренувальної сесії -->
+      <article class="card">
+        <h2>UC6 · Тренувальні сесії</h2>
+        <form id="sessionForm" class="row-form">
+          <select id="sessionTeamSelect"></select>
+          <input type="text" id="sessionTitle" placeholder="Назва сесії (напр. Спринт 30м)" required />
+          <input type="date" id="sessionDate" />
+          <button type="submit" class="btn btn-primary">Створити сесію</button>
+        </form>
+        <ul id="sessionsList" class="list"></ul>
+      </article>
+
+      <!-- UC7, UC8: Тестування та симулятор Bluetooth-сенсора часу -->
+      <article class="card">
+        <h2>UC7–UC8 · Тестування та Bluetooth-сенсор</h2>
+        <div class="row-form">
+          <select id="testSessionSelect"></select>
+          <select id="testPlayerSelect"></select>
+          <button id="bleSimulateBtn" class="btn btn-accent">Симуляція Bluetooth-сенсора часу</button>
+        </div>
+        <div id="bleMeasurementBox" class="ble-box hidden"></div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <!-- UC9, UC10: Рейтинги та експорт аналітики -->
+      <article class="card">
+        <div class="card-header">
+          <h2>UC9–UC10 · Рейтинги та експорт аналітики</h2>
+          <div class="actions">
+            <select id="rankingTeamFilter"></select>
+            <button id="exportCsvBtn" class="btn btn-secondary">Експорт CSV</button>
+            <button id="exportJsonBtn" class="btn btn-outline">Експорт JSON</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Спортсмен</th>
+                <th>Команда</th>
+                <th>Найкращий час (fullTime)</th>
+                <th>Гейти (gates)</th>
+                <th>Спроб</th>
+              </tr>
+            </thead>
+            <tbody id="rankingsBody"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <!-- UC11: Журнал REST API сервера Житомирської політехніки -->
+      <article class="card">
+        <h2>UC11 · Журнал REST API ЖТДУ та SyncManager</h2>
+        <div id="apiLogList" class="log-box"></div>
+      </article>
+    </section>
+  </main>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

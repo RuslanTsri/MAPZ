@@ -1,49 +1,64 @@
 @startuml
-title Сценарій А: призначення кур'єра на замовлення
-skinparam sequenceMessageAlign center
+title Tempo Metrics — UC7/UC8: провести тестування та зареєструвати результат
+actor "Тренер" as Coach
+actor "Спортсмен" as Athlete
+participant "Мобільний застосунок" as App
+actor "Bluetooth-сенсор часу" as Sensor
+database "Локальне сховище" as Store
+participant "REST API Політехніки" as API
 
-participant "СервісЗамовлень" as S
-participant "Диспетчер" as D
-participant "Кур'єр" as K
-participant "Пропозиція" as P
-participant "Продавець" as R
-participant "ДодатокКлієнта" as C
+Coach -> App : відкритиСесію(sessionId)
+activate App
+App -> Store : getSession(sessionId)
+activate Store
+Store --> App : TrainingSession
+deactivate Store
+App -> App : перевіритиСтанСесії()
+App --> Coach : сесія доступна
 
-S -> D : призначитиКур'єра(замовлення)
-activate S
-activate D
-D -> D : відібратиКандидатів()
+Coach -> App : вибратиГравця(playerId, testType)
+App -> Store : getPlayer(playerId)
+activate Store
+Store --> App : Player
+deactivate Store
 
-loop поки кур'єр не прийняв і є кандидати
-  create P
-  D -> P : <<create>>(кандидат, замовлення)
-  D ->> K : надіслатиПропозицію(пропозиція)
-  activate K
-  alt кур'єр прийняв, є вільний час
-    K -> D : прийняти(пропозиція)
-    D -> K : прийнятиЗамовлення(замовлення)
-    K --> D : готово
-    D --> K : підтверджено
-  else відхилив або час вичерпано
-    K ->> D : відхилити(пропозиція)
-  end
-  deactivate K
-  D -> P : <<destroy>>
-  destroy P
-end
+App -> Sensor : connect() [синхронно]
+activate Sensor
+Sensor --> App : ready
+deactivate Sensor
 
-alt кур'єра призначено
+alt [сенсор готовий]
+  App -> Athlete : сигнал старту
+  App ->> Store : створитиЧернеткуРезультату()
+  create "Результат (чернетка)" as Draft
+  App -> Draft : ініціалізувати(sessionId, playerId)
+  activate Draft
   par
-    D ->> R : повідомитиПроКур'єра(кур'єр)
+    Sensor ->> App : вимірювання (gates, elapsedTime)
+    App -> Draft : записатиВимірювання()
+    App --> Sensor : підтвердження отримання
   else
-    D ->> C : надіслатиДаніКур'єра(кур'єр)
+    Athlete -> App : підтвердження старту
   end
-  ref over S, D : Оновити статус замовлення на «Призначено»
-  D --> S : кур'єрПризначений(кур'єр)
-else кандидатів не залишилось
-  D --> S : немаєКур'єра()
-  S ->> C : повідомитиПроЗатримку()
+  loop [вимір некоректний і спроби < 3]
+    App -> App : перевіритиВимірювання()
+    App -> Sensor : повторнийЗапит()
+    Sensor ->> App : повторнеВимірювання()
+    App -> Draft : оновитиВимірювання()
+  end
+  App -> Coach : показатиРезультатНаПеревірку()
+  Coach -> App : підтвердитиРезультат()
+  App -> Draft : зафіксувати(is_best)
+  App -> Store : зберегтиРезультат(Draft)
+  App -> Draft : destroy()
+  destroy Draft
+  deactivate Draft
+  ref over App, Store, API : UC11 Синхронізація даних з REST API
+  App --> Coach : результат зареєстровано
+else [сенсор недоступний]
+  App ->> Coach : повідомитиПроПомилку()
+  App -> Store : записатиПодію("sensor_unavailable")
+  App --> Coach : тест скасовано без результату
 end
-deactivate D
-deactivate S
+deactivate App
 @enduml

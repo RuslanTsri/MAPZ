@@ -1,0 +1,21 @@
+name: Tempo Metrics Prototype CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test-prototype:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab11/prototype
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run UC1-UC12 tests
+        run: node --test tests/uc.test.mjs

@@ -1,95 +1,116 @@
 @startuml
+title Tempo Metrics — доменна модель
 skinparam classAttributeIconSize 0
+hide empty members
 
-abstract class Особа {
-  # ім'я: String
-  # телефон: String
+abstract class "Користувач" as User {
+  # id: UUID
   # email: String
-  + отриматиКонтакти(): String
-  + оновитиТелефон(новий: String): void
+  # ім'я: String
+  + автентифікувати(email: String): SessionToken
+  + оновитиEmail(email: String): void
 }
 
-class Клієнт {
-  - адреса: String
-  - бонусиРахунок: double
-  - датаРеєстрації: Date
-  + оформитиЗамовлення(): Замовлення
-  + переглянутиІсторію(): List<Замовлення>
+class "Тренер" as Coach {
+  - кодТренера: String
+  - активний: Boolean
+  - створеноКоманд: Integer
+  + створитиКоманду(назва: String): Team
+  + експортуватиАналітику(команда: Team): File
 }
 
-class Кур'єр {
-  - транспорт: String
-  - статусДоступності: boolean
-  - рейтинг: double
-  + прийнятиЗамовлення(з: Замовлення): void
-  + підтвердитиДоставку(): void
-  + оновитиGPS(): void
+class "Спортсмен" as Athlete {
+  - кодСпортсмена: String
+  - датаНародження: Date
+  - статусУчасті: AthleteStatus
+  + переглянутиРезультати(): List<Result>
+  + оновитиПрофіль(ім'я: String): void
 }
 
-class Продавець {
-  - назваМагазину: String
-  - рейтинг: double
-  - статусАктивності: boolean
-  + додатиКнигу(к: Книга): void
-  + оновитиКаталог(): void
-}
-
-interface Оцінюваний {
-  + отриматиРейтинг(): double
-  + додатиОцінку(бали: int): void
-}
-
-class Книга {
+class "Команда" as Team {
+  - id: UUID
   - назва: String
-  - ціна: double
-  - категорія: String
-  + змінитиЦіну(нова: double): void
-  + позначитиНедоступною(): void
+  - coachId: UUID
+  - створено: DateTime
+  + перейменувати(назва: String): void
+  + додатиСпортсмена(спортсмен: Athlete): void
 }
 
-class Замовлення {
-  - дата: Date
-  - статус: String
-  - адресаДоставки: String
-  + розрахуватиСуму(): double
+class "Гравець" as Player {
+  - id: UUID
+  - teamId: UUID
+  - ім'я: String
+  - зовнішнійКод: String
+  + оновитиДані(дані: PlayerData): void
+  + змінитиКоманду(команда: Team): void
+}
+
+class "Тренувальна сесія" as TrainingSession {
+  - id: UUID
+  - teamId: UUID
+  - testType: String
+  - startedAt: DateTime
+  - status: SessionStatus
+  - syncStatus: SyncStatus
+  + запланувати(): void
+  + почати(час: DateTime): void
+  + підготуватиСенсор(): void
+  + сенсорГотовий(): void
+  + зупинитиВимірювання(): void
+  + призупинити(): void
+  + відновити(): void
+  + початиВимірювання(): void
+  + зафіксуватиРезультат(результат: Result): void
+  + відхилитиВимір(): void
+  + підтвердитиРезультати(): void
+  + синхронізувати(): void
+  + onSyncTimeout(): void
+  + підтвердитиСинхронізацію(): void
+  + повторитиСинхронізацію(): void
+  + з'єднанняВідновлено(): void
+  + оновитиСтанСенсора(стан: SensorStatus): void
   + скасувати(): void
-  + отриматиСтатус(): String
+  + скасуватиБезРезультатів(): void
+  + архівувати(): void
 }
 
-class ПозиціяЗамовлення {
-  - кількість: int
-  - цінаНаМомент: double
-  - коментар: String
-  + розрахуватиВартість(): double
-  + змінитиКількість(нова: int): void
+class "Результат" as Result {
+  - id: UUID
+  - sessionId: UUID
+  - playerId: UUID
+  - fullTime: Decimal
+  - gates: List<Decimal>
+  - isBest: Boolean
+  + перевірити(): Boolean
+  + обчислитиСереднійЧасВідрізка(): Decimal
 }
 
-class Оплата {
-  - сума: double
-  - метод: String
-  - датаПлатежу: Date
-  + провестиОплату(): boolean
-  + повернутиКошти(): void
+class "Bluetooth-сенсор" as BluetoothSensor {
+  - id: String
+  - назваПристрою: String
+  - станЗ'єднання: SensorStatus
+  + підключитися(): Boolean
+  + зчитатиЧас(): Decimal
+  + від'єднатися(): void
 }
 
-' --- Узагальнення (generalization) ---
-Особа <|-- Клієнт
-Особа <|-- Кур'єр
-Особа <|-- Продавець
+interface "Синхронізований" as Syncable {
+  + сформуватиPayload(): Json
+  + позначитиСинхронізованим(): void
+}
 
-' --- Реалізація інтерфейсу (realization) ---
-Книга ..|> Оцінюваний
-Продавець ..|> Оцінюваний
+User <|-- Coach
+User <|-- Athlete
+Coach "1" -- "0..*" Team : керує
+Team "0..1" o-- "0..*" Player : склад команди
+Team "1" -- "0..*" TrainingSession : має сесії
+TrainingSession "1" *-- "0..*" Result : результати
+Athlete "0..1" -- "0..1" Player : пов'язаний запис
+Player "1" -- "0..*" Result : має результати
+BluetoothSensor "0..1" -- "0..*" Result : вимірює час
 
-' --- Асоціації з множинністю (association) ---
-Клієнт "1" -- "0..*" Замовлення : оформлює >
-Кур'єр "0..1" -- "0..*" Замовлення : доставляє >
-Замовлення "1" -- "1" Оплата : оплачується через >
-ПозиціяЗамовлення "1..*" -- "1" Книга : посилається на >
-
-' --- Агрегація (aggregation) ---
-Продавець "1" o-- "0..*" Книга : має в каталозі
-
-' --- Композиція (composition) ---
-Замовлення "1" *-- "1..*" ПозиціяЗамовлення : складається з
+Team ..|> Syncable
+Player ..|> Syncable
+TrainingSession ..|> Syncable
+Result ..|> Syncable
 @enduml

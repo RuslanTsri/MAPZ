@@ -1,23 +1,73 @@
-@startuml
-component "Веб-клієнт" as Web
-component "API Gateway" as Gateway
-component "Сервіс замовлень" as OrderSvc
-component "Сервіс оплати" as PaySvc
-component "Сервіс доставки" as DeliverySvc
-component "Модуль сповіщень" as NotifySvc
-database "База даних замовлень" as DB
+﻿@startuml
+title Tempo Metrics — компоненти клієнта та сервера Політехніки
+left to right direction
+skinparam componentStyle uml2
 
-interface "IOrders" as IOrders
-interface "IPayments" as IPayments
-interface "IDelivery" as IDelivery
+package "Мобільний клієнт · React Native / TypeScript" {
+  component "Інтерфейс\nSrc/views" as UI
+  component "Автентифікація\nEmail flow" as Auth
+  component "Команди та гравці\nRoster service" as Roster
+  component "Сесії та результати\nSports service" as Sessions
+  component "Bluetooth-адаптер" as BLE
+  component "SyncManager\nOffline-first queue" as Sync
+  component "Локальне сховище" as LocalStore
+  component "Аналітика та експорт" as Analytics
+}
 
-Web ..> Gateway
-Gateway -- IOrders
-IOrders - OrderSvc
-Gateway -- IPayments
-IPayments - PaySvc
-OrderSvc -- IDelivery
-IDelivery - DeliverySvc
-OrderSvc ..> NotifySvc : <<use>>
-OrderSvc --> DB
+package "Сервер Житомирської політехніки" {
+  component "REST API\nNode.js / TypeScript" as API
+  database "Реляційна БД\n(власний сервер)" as DB
+}
+
+component "Пошта / Email delivery" as Mail
+component "Bluetooth-сенсор часу" as Sensor
+component "Expo Updates" as OTA
+
+interface "IAuth" as IAuth
+interface "IRoster" as IRoster
+interface "ISessions" as ISessions
+interface "IAnalytics" as IAnalytics
+interface "IBluetooth" as IBluetooth
+interface "IBluetoothDevice" as IBluetoothDevice
+interface "ISync" as ISync
+interface "ILocalStore" as ILocalStore
+interface "IREST API" as IREST
+interface "IDataStore" as IData
+interface "IEmail delivery" as IEmail
+interface "IOTA updates" as IOTA
+
+Auth -() IAuth
+Roster -() IRoster
+Sessions -() ISessions
+Analytics -() IAnalytics
+BLE -() IBluetooth
+Sensor -() IBluetoothDevice
+Sync -() ISync
+LocalStore -() ILocalStore
+API -() IREST
+DB -() IData
+Mail -() IEmail
+OTA -() IOTA
+
+UI --( IAuth : requires
+UI --( IRoster : requires
+UI --( ISessions : requires
+UI --( IAnalytics : requires
+UI --( IOTA : update runtime
+Auth --( IEmail : requires
+Auth --( ISync : user profile sync
+Roster --( IREST : requires
+Roster --( ISync : enqueue changes
+Sessions --( IBluetooth : requires
+BLE --( IBluetoothDevice : requires sensor protocol
+Sessions --( ISync : enqueue results
+Analytics --( IREST : read / export data
+Sync --( IREST : sync payloads
+Sync --( ILocalStore : persist queue
+API --( IData : read / write
+
+note bottom of API
+  REST endpoint is hosted on the Polytechnic's own server.
+  Database engine and physical topology are not specified by the KZ.
+end note
 @enduml

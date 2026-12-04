@@ -1,32 +1,50 @@
 @startuml
-object "анна_іваненко : Клієнт" as o1 {
-  адреса = "вул. Соборна, 15"
-  бонусиРахунок = 240.0
-  датаРеєстрації = "2025-03-10"
-}
-object "замовлення_№105 : Замовлення" as o2 {
-  дата = "2026-09-21"
-  статус = "Очікує підтвердження"
-  адресаДоставки = "вул. Соборна, 15"
-}
-object "позиція_1 : ПозиціяЗамовлення" as o3 {
-  кількість = 2
-  цінаНаМомент = 189.0
-  коментар = "твердий переплет"
-}
-object "позиція_2 : ПозиціяЗамовлення" as o4 {
-  кількість = 1
-  цінаНаМомент = 95.0
-  коментар = ""
-}
-object "чистий_код : Книга" as o5 {
-  назва = "Чистий код"
-  ціна = 189.0
-  категорія = "Програмування"
+title Tempo Metrics — знімок даних тренувальної сесії (15.10.2026)
+skinparam objectAttributeIconSize 0
+
+object "coach_demo : Тренер" as coach {
+  id = "u-1001"
+  email = "coach@example.test"
+  ім'я = "Демо Тренер"
+  кодТренера = "C-01"
+  активний = true
 }
 
-o1 -- o2
-o2 -- o3
-o2 -- o4
-o3 -- o5
+object "team_demo : Команда" as team {
+  id = "t-204"
+  назва = "Tempo Demo U18"
+  coachId = "u-1001"
+  створено = "2026-09-01T09:00"
+}
+
+object "player_demo : Гравець" as player {
+  id = "p-017"
+  teamId = "t-204"
+  ім'я = "Гравець 17"
+  зовнішнійКод = "DEMO-017"
+}
+
+object "session_demo : Тренувальна сесія" as session {
+  id = "s-301"
+  teamId = "t-204"
+  testType = "Забіг 30 м"
+  startedAt = "2026-10-15T16:30"
+  status = "COMPLETED"
+  syncStatus = "SYNCED"
+}
+
+object "result_demo : Результат" as result {
+  id = "r-880"
+  sessionId = "s-301"
+  playerId = "p-017"
+  fullTime = 4.82
+  gates = [1.71, 3.19, 4.82]
+  isBest = true
+}
+
+coach -- team : керує
+team o-- player : запис у складі
+team -- session : проводить
+session *-- result : зафіксовано в сесії
+player -- result : результат гравця
 @enduml

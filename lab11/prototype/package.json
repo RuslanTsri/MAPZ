@@ -1,0 +1,10 @@
+{
+  "name": "tempo-metrics-prototype",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Tempo Metrics static web prototype for Lab 11 (ZTU / FC Polissya)",
+  "scripts": {
+    "test": "node --test tests/uc.test.mjs"
+  }
+}

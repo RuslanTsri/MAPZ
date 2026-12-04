@@ -1,24 +1,32 @@
 @startuml
-' Контрприклад Alloy Analyzer до твердження БезПовторуСтрави (Лаб. 8, Т2), межа 2
-title check БезПовторуСтрави for 2 — знайдено контрприклад
+' Контрприклад Alloy Analyzer до твердження РізніЧасиОднієїСесії (Лаб. 8), межа 4
+title check РізніЧасиОднієїСесії for 4 but 7 Int — знайдено контрприклад
 skinparam defaultFontName "DejaVu Sans"
-object "Клієнт0" as К0 #F1E8FA
-object "Замовлення0" as З0 #E3EEFB
-object "Оплата0" as О0 #E9F6E9
-object "ПозиціяЗамовлення0" as П0 #FFF4D6
-object "ПозиціяЗамовлення1" as П1 #FFF4D6
-object "Страва0" as С0 #FDE2E2
-object "Заклад0" as Зк0 #FBEBDD
+object "Команда0" as K0 #F1E8FA
+object "Тренер0" as T0 #E9F6E9
+object "Сесія0" as S0 #E3EEFB
+object "Результат0" as R0 #FFF4D6 {
+  час = 1
+  гейти = 2
+}
+object "Результат1" as R1 #FFF4D6 {
+  час = 1
+  гейти = 2
+}
+object "Спортсмен0" as A0 #FDE2E2
+object "BluetoothСенсор0" as B0 #FBEBDD
 
-З0 --> К0 : клієнт
-З0 --> О0 : оплата
-З0 --> П0 : позиції
-З0 --> П1 : позиції
-П0 -[#C0392B,bold]-> С0 : <color:#C0392B>страва</color>
-П1 -[#C0392B,bold]-> С0 : <color:#C0392B>страва</color>
-Зк0 --> С0 : меню
+K0 --> T0 : тренер
+K0 --> A0 : гравці
+S0 --> K0 : команда
+S0 --> R0 : результати
+S0 --> R1 : результати
+R0 --> A0 : гравець
+R1 --> A0 : гравець
+R0 -[#C0392B,bold]-> B0 : <color:#C0392B>час = 1</color>
+R1 -[#C0392B,bold]-> B0 : <color:#C0392B>час = 1</color>
 
 legend bottom
-  <color:#C0392B>**порушення:**</color> дві позиції одного замовлення посилаються на ту саму страву
+  <color:#C0392B>**порушення:**</color> два результати в одній сесії мають однаковий час (1)
 endlegend
 @enduml

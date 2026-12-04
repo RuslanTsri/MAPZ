@@ -1,50 +1,46 @@
 @startuml
-' Діаграма розгортання конвеєра «модель → код → розгортання» (Лаб. 11)
-title Розгортання: робоче місце, GitLab CI/CD і середовище запуску сервісу доставки
+' Діаграма розгортання конвеєра «модель → код → розгортання» Tempo Metrics (Лаб. 11)
+title Розгортання: прототип Tempo Metrics, CI/CD, сервер Житомирської політехніки та мобільний реліз
 skinparam defaultFontName "DejaVu Sans"
 skinparam nodeBackgroundColor #F5F9FF
 skinparam nodeBorderColor #2F6DB5
 skinparam artifactBackgroundColor #FFFDF4
 skinparam databaseBackgroundColor #E9F6E9
 
-node "Компʼютер студента" as ПК <<device>> {
-  node "VS Code / Google Antigravity" as IDE <<executionEnvironment>> {
-    artifact "репозиторій: models/, src/,\nAGENTS.md, Dockerfile,\ndocker-compose.yml, .gitlab-ci.yml" as Репо
+node "Робоче місце розробника" as PC <<device>> {
+  node "IDE / AI-агент" as IDE <<executionEnvironment>> {
+    artifact "lab11/prototype/\n(HTML, CSS, ES Modules, node --test)" as Proto
+    artifact "lab01–lab10 моделі (.puml, .als, .bpmn)" as Models
   }
 }
 
-cloud "Gemini (Google)" as Gemini
-
-node "git.ztu.edu.ua" as GitLab <<server>> {
-  artifact "Git-репозиторій проєкту" as Origin
-  artifact "Конвеєр CI/CD\n(build → test → deploy)" as Конвеєр
-  database "Container Registry\n(якщо увімкнено)" as Реєстр
+node "GitHub / git.ztu.edu.ua" as Git <<server>> {
+  artifact "Репозиторій проєкту" as Repo
+  artifact "CI/CD конвеєр\n(node --test tests/uc.test.mjs)" as CI
 }
 
-node "GitLab Runner" as Runner <<device>> {
-  node "Docker (executor)" as Executor <<executionEnvironment>> {
-    artifact "maven:3.9-eclipse-temurin-21\n(збирання, JUnit, JaCoCo)" as Maven
-    artifact "docker:27 + dind\n(образ, тестове розгортання)" as Dind
-  }
+node "Статичний хостинг (GitHub Pages / Vercel)" as Hosting <<cloud>> {
+  artifact "Веб-прототип Tempo Metrics\n(index.html + SyncManager + Seed)" as WebApp
 }
 
-node "Середовище запуску (review / staging)" as Стенд <<device>> {
-  node "Docker Engine" as Engine <<executionEnvironment>> {
-    node "контейнер app" as App <<container>> {
-      artifact "delivery.jar\n(Java 21)" as Jar
-    }
-    node "контейнер db" as Db <<container>> {
-      database "PostgreSQL 16\nсхема delivery" as PG
-    }
-  }
+node "Сервер Житомирської політехніки" as ZtuServer <<server>> {
+  artifact "REST API (Node.js / TypeScript)\n/api/auth, /teams, /players, /sessions, /results" as API
+  database "Реляційна БД Політехніки\n(Teams, Players, Sessions, Results)" as DB
 }
 
-IDE ..> Gemini : запити агента / чату\n(HTTPS)
-Репо --> Origin : git push\n(HTTPS / SSH)
-Origin --> Конвеєр : запуск за комітом
-Конвеєр --> Runner : завдання (jobs)
-Dind ..> Реєстр : docker push (за наявності реєстру)
-Dind --> App : docker compose up --build\n(тестове розгортання)
-Реєстр ..> App : docker pull
-Jar --> PG : JDBC, порт 5432
+node "Мобільний пристрій + BLE" as Mobile <<device>> {
+  artifact "Tempo Metrics (Google Play)" as PlayApp
+  artifact "Bluetooth-сенсор часу (GATT)" as BLE
+}
+
+cloud "Expo Updates (OTA)" as OTA
+
+PC --> Repo : git push (HTTPS/SSH)
+Repo --> CI : запуск автотестів UC1–UC12
+CI --> Hosting : деплой статичного прототипу
+WebApp ..> API : HTTPS REST/JSON (або mock/localStorage)
+PlayApp --> API : HTTPS REST/JSON
+PlayApp --> BLE : Bluetooth LE (fullTime, gates)
+OTA --> PlayApp : OTA JS-bundle
+API --> DB : SQL
 @enduml
