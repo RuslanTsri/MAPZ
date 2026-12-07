@@ -1,0 +1,7 @@
+<map id="lab06_sequence_b_map" name="lab06_sequence_b_map">
+<area shape="rect" id="id1" href="sync.online" title="sync.online" alt="" coords="95,359,131,372"/>
+<area shape="rect" id="id2" href="sync.online" title="sync.online" alt="" coords="25,510,65,524"/>
+<area shape="rect" id="id3" href="OTA" title="OTA" alt="" coords="100,742,185,756"/>
+<area shape="rect" id="id4" href="session.status" title="session.status" alt="" coords="15,681,221,694"/>
+<area shape="rect" id="id5" href="session.status" title="session.status" alt="" coords="85,260,345,274"/>
+</map>

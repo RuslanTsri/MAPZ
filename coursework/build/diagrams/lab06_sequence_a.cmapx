@@ -1,0 +1,5 @@
+<map id="lab06_sequence_a_map" name="lab06_sequence_a_map">
+<area shape="rect" id="id1" href="sensor.connectionStatus" title="sensor.connectionStatus" alt="" coords="85,425,139,439"/>
+<area shape="rect" id="id2" href="sensor.connectionStatus" title="sensor.connectionStatus" alt="" coords="15,1023,80,1037"/>
+<area shape="rect" id="id3" href="invalid" title="invalid" alt="" coords="242,679,326,693"/>
+</map>
