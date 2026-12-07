@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Context>
+title Діаграма контексту (C4, рівень 1): система спортивних тестувань Tempo Metrics
+LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+
+Person(coach, "Тренер", "Керує командами, імпортує гравців (CSV/XLSX), проводить сесії, експортує аналітику")
+Person(athlete, "Спортсмен", "Проходить спортивні тестування та переглядає власні результати")
+
+System(tempo, "Tempo Metrics", "Кросплатформна система спортивних тестувань, обліку результатів (fullTime, gates, is_best) та аналітики на базі сервера Житомирської політехніки")
+
+System_Ext(sensor, "Bluetooth-сенсор часу", "Передає виміряний час забігу та відсічки гейтів через BLE GATT")
+System_Ext(email, "Сервіс електронної пошти", "Доставляє листи/коди для автентифікації користувачів")
+System_Ext(ota, "Expo Updates (OTA)", "Доставляє оновлення JS-бандлу клієнта без повторного встановлення збірки")
+
+Rel(coach, tempo, "Створює команди й сесії, фіксує результати, експортує рейтинги")
+Rel(athlete, tempo, "Проходить тестування, переглядає результати")
+Rel(sensor, tempo, "Передає телеметрію часу (fullTime, gates)", "Bluetooth LE")
+Rel(tempo, email, "Надсилає запити на доставку листів входу", "HTTPS")
+Rel(ota, tempo, "Завантажує OTA-оновлення клієнта", "HTTPS")
+
+skinparam legendFontColor #222222
+skinparam legendBackgroundColor #FAFAFA
+skinparam legendBorderColor #BBBBBB
+legend right
+  |<#08427B>   | особа (користувач) |
+  |<#1168BD>   | наша програмна система |
+  |<#999999>   | зовнішня система / пристрій |
+endlegend
+@enduml

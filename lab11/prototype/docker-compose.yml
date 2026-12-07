@@ -1,0 +1,36 @@
+services:
+  tempo-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tempo-metrics-web
+    ports:
+      - "8080:80"
+    depends_on:
+      tempo-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+  tempo-db:
+    image: postgres:16-alpine
+    container_name: tempo-metrics-db
+    environment:
+      POSTGRES_DB: tempometrics
+      POSTGRES_USER: tempo
+      POSTGRES_PASSWORD: ${TEMPO_DB_PASSWORD:-tempo_dev_only}
+    ports:
+      - "5432:5432"
+    volumes:
+      - tempo_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tempo -d tempometrics"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  tempo_pgdata:

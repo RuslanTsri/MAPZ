@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Component>
+title Діаграма компонентів (C4, рівень 3): модулі REST API сервера Житомирської політехніки
+LAYOUT_TOP_DOWN()
+HIDE_STEREOTYPE()
+
+Boundary(api, "REST API сервер Житомирської політехніки (Node.js / TypeScript)", "контейнер") {
+  Component(analytics, "Модуль «Аналітика та експорт»", "TypeScript module", "Командні й загальні рейтинги, обчислення найкращих спроб (is_best), експорт звітів\nCa = 0, Ce = 3, I = 1,00")
+  Component(sessions, "Модуль «Сесії та результати»", "TypeScript module", "Життєвий цикл Sessions, прийом Results (fullTime, gates), синхронізація черги\nCa = 1, Ce = 2, I = 0,67")
+  Component(roster, "Модуль «Команди та гравці»", "TypeScript module", "CRUD Teams і Players, валідація пакетного імпорту CSV/XLSX\nCa = 2, Ce = 2, I = 0,50")
+  Component(auth, "Модуль «Автентифікація»", "TypeScript module", "Вхід через Email для ролей Тренер/Спортсмен, видача токенів\nCa = 2, Ce = 1, I = 0,33")
+  Component(shared, "Модуль «Спільне ядро»", "TypeScript module", "DTO, валідатори, доступ до реляційної БД Політехніки\nCa = 4, Ce = 0, I = 0,00")
+}
+
+Rel(analytics, sessions, "Читає підтверджені результати")
+Rel(analytics, roster, "Читає склад команд")
+Rel(sessions, roster, "Перевіряє належність гравця до команди")
+Rel(roster, auth, "Перевіряє права тренера")
+Rel(analytics, shared, "Використовує")
+Rel(sessions, shared, "Використовує")
+Rel(roster, shared, "Використовує")
+Rel(auth, shared, "Використовує")
+
+skinparam legendFontColor #222222
+skinparam legendBackgroundColor #FAFAFA
+skinparam legendBorderColor #BBBBBB
+legend right
+  |<#85BBF0>   | компонент (модуль) |
+  | - - - | межа контейнера |
+  | Ca | доцентрові залежності (хто залежить від модуля) |
+  | Ce | відцентрові залежності (від кого залежить модуль) |
+  | I | нестабільність Ce / (Ca + Ce) |
+endlegend
+@enduml

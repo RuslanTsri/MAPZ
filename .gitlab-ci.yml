@@ -1,0 +1,42 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  NODE_IMAGE: "node:24-alpine"
+
+build-prototype:
+  stage: build
+  image: $NODE_IMAGE
+  script:
+    - node -v
+    - test -f lab11/prototype/index.html
+    - test -f lab11/prototype/src/store.js
+  artifacts:
+    paths:
+      - lab11/prototype/
+    expire_in: 1 week
+
+test-prototype:
+  stage: test
+  image: $NODE_IMAGE
+  script:
+    - cd lab11/prototype
+    - node --test --test-reporter=junit --test-reporter-destination=junit-report.xml tests/uc.test.mjs
+  artifacts:
+    when: always
+    reports:
+      junit: lab11/prototype/junit-report.xml
+    paths:
+      - lab11/prototype/junit-report.xml
+
+deploy-smoke:
+  stage: deploy
+  image: $NODE_IMAGE
+  script:
+    - grep -q "Tempo Metrics" lab11/prototype/index.html
+    - grep -q "STM32BLE" lab11/prototype/index.html
+    - echo "Smoke check passed for Tempo Metrics prototype"
+  only:
+    - main

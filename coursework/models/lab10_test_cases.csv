@@ -1,0 +1,15 @@
+ID;Назва;Вид;Передумова;Кроки (події);Очікуваний результат;Що покриває
+ТК-01;Повний цикл тестування та синхронізації;Покриття переходів;Сесія у стані Draft;"schedule(); start(startedAt) [team != null]; onSensorReady(); recordResult(r1); confirmResults(); confirmSync(); archive()";"Послідовність станів: Draft → Scheduled → Preparing → Measuring → Checking → Syncing → Completed → [*]; entry/exit Measuring викликано по 1 разу";T1, T2, T4, T6, T7, T9, T15, T16
+ТК-02;Офлайн-черга SyncManager при таймауті API;Покриття переходів;Сесія у стані Syncing;"onSyncTimeout(); onConnectionRestored(); confirmSync()";"Перехід у PendingSync, enqueue(payload); після відновлення зв'язку — flush() і перехід у Completed";T11, T12, T15
+ТК-03;Призупинення та відновлення через історію H*;Покриття переходів;Сесія у стані Measuring (attempts = 1);"pause(); resume()";"Після pause() — Paused; після resume() — повернення в Measuring з викликом entry / startMeasurement()";T13, T14
+ТК-04;Скасування запланованої сесії;Базовий шлях;Сесія у стані Draft;"schedule(); cancel()";"Перехід у Scheduled, далі у Cancelled і завершення";T2, T5
+ТК-05;Повторний забіг після відхилення виміру;Базовий шлях / пари переходів;Сесія у стані Measuring, attempts = 1;"recordResult(r1); rejectMeasurement() [attempts=1 < 3]; recordResult(r2); confirmResults()";"Повернення у Measuring, далі підтвердження r2 і перехід у Syncing";T7, T8, T7, T9
+ТК-06;Охоронна умова спроб: 2 < 3 (нижче межі);Граничне значення;Сесія у стані Checking, attempts = 2;rejectMeasurement();Перехід T8 виконано: стан Measuring;T8 (межа: attempts = 2 < 3)
+ТК-07;Охоронна умова спроб: 3 >= 3 (на межі);Граничне значення;Сесія у стані Checking, attempts = 3, валідних результатів немає;cancelWithoutResults();Перехід T8 відхилено; спрацьовує T10 cancelWithoutResults() → Cancelled;T8 / T10 (межа: attempts = 3)
+ТК-08;Охоронна умова старту без визначеної команди;Граничне значення;Сесія у стані Scheduled, team == null;start(startedAt);Подію відхилено: стан Scheduled не змінився;T4 (хибна охоронна умова)
+ТК-09;Внутрішній перехід оновлення стану BluetoothSensor;Внутрішній перехід;Сесія у стані Measuring;updateSensorStatus(READY);"Стан Measuring не змінився; дії entry/exit не виконувалися";I1
+ТК-10;Спроба зафіксувати результат у Preparing;Негативний (прихований шлях);Сесія у стані Preparing;recordResult(r1);"Подію відхилено; стан Preparing не змінився";комірка Preparing × recordResult
+ТК-11;Спроба призупинити завершену сесію;Негативний (прихований шлях);Сесія у стані Completed;pause();"Подію відхилено; стан Completed не змінився";комірка Completed × pause
+ТК-12;Підтвердження синхронізації зі стану PendingSync;Негативний (прихований шлях);Сесія у стані PendingSync;confirmSync();"Подію відхилено; спочатку потрібне onConnectionRestored()";комірка PendingSync × confirmSync
+ТК-13;Скасування чернетки;Покриття переходів;Сесія у стані Draft;cancel();Перехід у Cancelled → кінцевий стан;T3
+ТК-14;Спроба повторно підтвердити результати у Syncing;Негативний (прихований шлях);Сесія у стані Syncing;confirmResults();"Подію відхилено; стан Syncing не змінився";комірка Syncing × confirmResults

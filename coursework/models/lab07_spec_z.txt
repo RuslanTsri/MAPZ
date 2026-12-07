@@ -1,0 +1,157 @@
+ФОРМАЛЬНА СПЕЦИФІКАЦІЯ TEMPO METRICS У Z-НОТАЦІЇ (ОСТАТОЧНА ВЕРСІЯ)
+Система: Tempo Metrics (TrainingSession, Result, SyncManager)
+
+=================================================================
+1. БАЗОВІ ТИПИ, ВІЛЬНИЙ ТИП ТА АКСІОМАТИЧНІ ВИЗНАЧЕННЯ
+=================================================================
+
+[SESSION, RESULT, TEAM, PLAYER]
+
+SessionStatus ::= DRAFT | SCHEDULED | PREPARING | MEASURING
+                | CHECKING | SYNCING | PENDING_SYNC
+                | PAUSED | COMPLETED | CANCELLED
+
+ResultOutcome ::= OK | ERR_INVALID_SESSION | ERR_ATTEMPTS_EXCEEDED
+                | ERR_INVALID_MEASUREMENT
+
+│ maxAttempts : ℕ
+│ maxGates    : ℕ
+├─────────────────────
+│ maxAttempts = 3
+│ maxGates    = 8
+
+=================================================================
+2. СХЕМА СТАНУ
+=================================================================
+
+┌─ TestingRegistry ────────────────────────────────────────────────
+│ status       : SESSION ⇸ SessionStatus
+│ sessionTeam  : SESSION ⇸ TEAM
+│ resultPlayer : RESULT ⇸ PLAYER
+│ results      : RESULT ⇸ SESSION
+│ measurement  : RESULT ⇸ (ℕ × ℕ)
+│ attempts     : SESSION ⇸ 0 .. maxAttempts
+│ synced       : ℙ RESULT
+│ bestResult   : (SESSION × PLAYER) ⤔ RESULT
+├──────────────────────────────────────────────────────────────────
+│ dom sessionTeam = dom status
+│ dom attempts = dom status
+│ dom resultPlayer = dom results
+│ dom measurement = dom results
+│ ran results ⊆ dom status
+│ ∀ r : dom results • first (measurement r) > 0 ∧
+│                     second (measurement r) ≤ maxGates
+│ ∀ s : dom status • status s = COMPLETED ⇒
+│     (∀ r : dom results • results r = s ⇒ r ∈ synced)
+│ ∀ s : dom status; p : PLAYER • (s, p) ∈ dom bestResult ⇒
+│     results (bestResult (s, p)) = s ∧
+│     resultPlayer (bestResult (s, p)) = p
+└──────────────────────────────────────────────────────────────────
+
+Правила, виражені структурою:
+  R1 — results : RESULT ⇸ SESSION (кожен результат належить рівно одній сесії)
+  R2 — bestResult : (SESSION × PLAYER) ⤔ RESULT (не більше одного isBest на гравця в сесії)
+
+=================================================================
+3. ПОЧАТКОВИЙ СТАН
+=================================================================
+
+┌─ InitTestingRegistry ────────────────────────────────────────────
+│ TestingRegistryʼ
+├──────────────────────────────────────────────────────────────────
+│ statusʼ = ∅ ∧ sessionTeamʼ = ∅ ∧ resultPlayerʼ = ∅
+│ resultsʼ = ∅ ∧ measurementʼ = ∅ ∧ attemptsʼ = ∅
+│ syncedʼ = ∅ ∧ bestResultʼ = ∅
+└──────────────────────────────────────────────────────────────────
+
+=================================================================
+4. ОПЕРАЦІЇ (Δ ТА Ξ)
+=================================================================
+
+┌─ CreateSession (T1) ─────────────────────────────────────────────
+│ ΔTestingRegistry
+│ s? : SESSION
+│ t? : TEAM
+├──────────────────────────────────────────────────────────────────
+│ s? ∉ dom status
+│ statusʼ = status ⊕ {s? ↦ DRAFT}
+│ sessionTeamʼ = sessionTeam ⊕ {s? ↦ t?}
+│ attemptsʼ = attempts ⊕ {s? ↦ 0}
+│ resultPlayerʼ = resultPlayer ∧ resultsʼ = results
+│ measurementʼ = measurement ∧ syncedʼ = synced
+│ bestResultʼ = bestResult
+└──────────────────────────────────────────────────────────────────
+
+┌─ RecordMeasurement (T7) ─────────────────────────────────────────
+│ ΔTestingRegistry
+│ r? : RESULT
+│ s? : SESSION
+│ p? : PLAYER
+│ fullTime? : ℕ
+│ gatesCount? : ℕ
+├──────────────────────────────────────────────────────────────────
+│ s? ∈ dom status ∧ status s? = MEASURING
+│ attempts s? < maxAttempts
+│ fullTime? > 0 ∧ gatesCount? ≤ maxGates
+│ r? ∉ dom results
+│ resultsʼ = results ⊕ {r? ↦ s?}
+│ resultPlayerʼ = resultPlayer ⊕ {r? ↦ p?}
+│ measurementʼ = measurement ⊕ {r? ↦ (fullTime?, gatesCount?)}
+│ attemptsʼ = attempts ⊕ {s? ↦ attempts s? + 1}
+│ statusʼ = status ⊕ {s? ↦ CHECKING}
+│ sessionTeamʼ = sessionTeam ∧ syncedʼ = synced
+│ bestResultʼ = bestResult
+└──────────────────────────────────────────────────────────────────
+
+┌─ ConfirmResults (T9) ────────────────────────────────────────────
+│ ΔTestingRegistry
+│ r? : RESULT
+│ isBest? : 𝔹
+├──────────────────────────────────────────────────────────────────
+│ r? ∈ dom results
+│ status (results r?) = CHECKING
+│ statusʼ = status ⊕ {results r? ↦ SYNCING}
+│ bestResultʼ = if isBest?
+│               then bestResult ⊕ {(results r?, resultPlayer r?) ↦ r?}
+│               else bestResult
+│ sessionTeamʼ = sessionTeam ∧ resultsʼ = results
+│ resultPlayerʼ = resultPlayer ∧ measurementʼ = measurement
+│ attemptsʼ = attempts ∧ syncedʼ = synced
+└──────────────────────────────────────────────────────────────────
+
+┌─ GetSessionResults (Ξ-запит) ────────────────────────────────────
+│ ΞTestingRegistry
+│ s? : SESSION
+│ list! : ℙ RESULT
+├──────────────────────────────────────────────────────────────────
+│ s? ∈ dom status
+│ list! = {r : dom results | results r = s?}
+└──────────────────────────────────────────────────────────────────
+
+┌─ ConfirmResultsOK ───────────────────────────────────────────────
+│ ConfirmResults
+│ outcome! : ResultOutcome
+├──────────────────────────────────────────────────────────────────
+│ outcome! = OK
+└──────────────────────────────────────────────────────────────────
+
+┌─ ConfirmResultsErrInvalidSession ────────────────────────────────
+│ ΞTestingRegistry
+│ r? : RESULT
+│ outcome! : ResultOutcome
+├──────────────────────────────────────────────────────────────────
+│ r? ∉ dom results ∨ status (results r?) ≠ CHECKING
+│ outcome! = ERR_INVALID_SESSION
+└──────────────────────────────────────────────────────────────────
+
+┌─ RecordMeasurementErrAttempts ───────────────────────────────────
+│ ΞTestingRegistry
+│ s? : SESSION
+│ outcome! : ResultOutcome
+├──────────────────────────────────────────────────────────────────
+│ s? ∈ dom status ∧ attempts s? ≥ maxAttempts
+│ outcome! = ERR_ATTEMPTS_EXCEEDED
+└──────────────────────────────────────────────────────────────────
+
+SafeConfirmResults ≙ ConfirmResultsOK ∨ ConfirmResultsErrInvalidSession
+SafeRecordMeasurement ≙ (RecordMeasurement ∧ [outcome! : ResultOutcome | outcome! = OK]) ∨ RecordMeasurementErrAttempts

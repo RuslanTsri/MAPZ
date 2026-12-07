@@ -1,0 +1,38 @@
+@startuml
+title Tempo Metrics — Final Deployment Diagram (ADR-001 & Docker)
+left to right direction
+skinparam componentStyle uml2
+
+node "Mobile Device\nAndroid / iOS" as Mobile {
+  artifact "TempoMetrics.apk / ipa\nReact Native + TypeScript" as App
+  artifact "SyncManager & LocalStore" as LocalQueue
+}
+
+node "Bluetooth Time Sensor\nSTM32BLE" as BLEDevice {
+  artifact "GATT Measurement Service\n5 gates · MTU 256" as GATT
+}
+
+node "ZTU Application Server\nDocker Compose Host" as AppServer {
+  artifact "tempo-web (Nginx + Prototype)\nDockerfile multi-stage" as WebProto
+  artifact "tempo-api (Node.js / TypeScript)\n/auth, /teams, /sessions, /sync" as APIArtifact
+}
+
+node "ZTU Data Node\nDocker Volume" as DataServer {
+  database "tempo-db (PostgreSQL / Relational Store)\nTeams · Players · Sessions · Results" as DBArtifact
+}
+
+cloud "EmailService" as EmailService {
+  artifact "Email OTP / Magic Link API" as EmailArtifact
+}
+
+cloud "ExpoUpdates (OTA)" as Updates {
+  artifact "JS Bundle Manifest" as UpdateArtifact
+}
+
+Mobile --> BLEDevice : Bluetooth LE / GATT
+Mobile --> AppServer : HTTPS · REST/JSON
+WebProto ..> APIArtifact : HTTPS · REST/JSON
+AppServer --> DataServer : TCP/IP · SQL
+Mobile --> EmailService : HTTPS · Auth API
+Mobile --> Updates : HTTPS · OTA Bundle
+@enduml

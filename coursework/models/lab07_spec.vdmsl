@@ -1,0 +1,104 @@
+values
+  MAX_ATTEMPTS : nat = 3
+  MAX_GATES    : nat = 8
+
+types
+  SessionId = token;
+  ResultId  = token;
+  TeamId    = token;
+  PlayerId  = token;
+
+  SessionStatus = <DRAFT> | <SCHEDULED> | <PREPARING> | <MEASURING>
+                | <CHECKING> | <SYNCING> | <PENDING_SYNC>
+                | <PAUSED> | <COMPLETED> | <CANCELLED>;
+
+  FullTime = nat
+  inv t == t > 0 and t <= 100000
+
+  GatesCount = nat
+  inv g == g <= MAX_GATES
+
+state TestingRegistry of
+  status       : map SessionId to SessionStatus
+  sessionTeam  : map SessionId to TeamId
+  resultPlayer : map ResultId to PlayerId
+  results      : map ResultId to SessionId
+  measurement  : map ResultId to (nat * nat)
+  attempts     : map SessionId to nat
+  synced       : set of ResultId
+  bestResult   : inmap (SessionId * PlayerId) to ResultId
+inv mk_TestingRegistry(st, tm, rp, rs, ms, att, sn, br) ==
+  dom tm = dom st
+  and dom att = dom st
+  and dom rp = dom rs
+  and dom ms = dom rs
+  and rng rs subset dom st
+  and (forall s in set dom att & att(s) <= MAX_ATTEMPTS)
+  and (forall r in set dom ms &
+        (ms(r).1 > 0 and ms(r).2 <= MAX_GATES))
+  and sn subset dom rs
+  and (forall s in set dom st &
+        (st(s) = <COMPLETED> =>
+          forall r in set dom rs & (rs(r) = s => r in set sn)))
+  and (forall k in set dom br &
+        rs(br(k)) = k.#1 and rp(br(k)) = k.#2)
+init s == s = mk_TestingRegistry({|->}, {|->}, {|->}, {|->},
+                                 {|->}, {|->}, {}, {|->})
+end
+
+functions
+  sessionResults : map ResultId to SessionId * SessionId -> set of ResultId
+  sessionResults(rs, s) == {r | r in set dom rs & rs(r) = s}
+  pre s in set rng rs or rs = {|->};
+
+  bestInSet(rs : set of ResultId,
+            ms : map ResultId to (nat * nat)) r : ResultId
+  pre rs <> {} and rs subset dom ms
+  post r in set rs and
+       forall i in set rs & ms(i).1 >= ms(r).1
+
+operations
+  CreateSession : SessionId * TeamId ==> ()
+  CreateSession(s, t) ==
+    atomic (status := status ++ {s |-> <DRAFT>};
+            sessionTeam := sessionTeam ++ {s |-> t};
+            attempts := attempts ++ {s |-> 0})
+  pre s not in set dom status
+  post status = status~ ++ {s |-> <DRAFT>}
+       and sessionTeam = sessionTeam~ ++ {s |-> t}
+       and attempts = attempts~ ++ {s |-> 0};
+
+  RecordMeasurement : ResultId * SessionId * PlayerId * nat * nat ==> ()
+  RecordMeasurement(r, s, p, fullTime, gatesCount) ==
+    atomic (results := results ++ {r |-> s};
+            resultPlayer := resultPlayer ++ {r |-> p};
+            measurement := measurement ++ {r |-> mk_(fullTime, gatesCount)};
+            attempts := attempts ++ {s |-> attempts(s) + 1};
+            status := status ++ {s |-> <CHECKING>})
+  pre s in set dom status and status(s) = <MEASURING>
+      and attempts(s) < MAX_ATTEMPTS
+      and fullTime > 0 and gatesCount <= MAX_GATES
+      and r not in set dom results
+  post results = results~ ++ {r |-> s}
+       and resultPlayer = resultPlayer~ ++ {r |-> p}
+       and measurement = measurement~ ++ {r |-> mk_(fullTime, gatesCount)}
+       and attempts = attempts~ ++ {s |-> attempts~(s) + 1}
+       and status = status~ ++ {s |-> <CHECKING>};
+
+  ConfirmResults : ResultId * bool ==> ()
+  ConfirmResults(r, isBest) ==
+    atomic (status := status ++ {results(r) |-> <SYNCING>};
+            if isBest
+            then bestResult := bestResult ++ {mk_(results(r), resultPlayer(r)) |-> r})
+  pre r in set dom results and status(results(r)) = <CHECKING>
+  post status = status~ ++ {results~(r) |-> <SYNCING>};
+
+  ConfirmSync : SessionId * set of ResultId ==> ()
+  ConfirmSync(s, accepted) ==
+    atomic (synced := synced union accepted;
+            status := status ++ {s |-> <COMPLETED>})
+  pre s in set dom status and status(s) = <SYNCING>
+      and accepted subset sessionResults(results~, s)
+      and sessionResults(results~, s) subset (synced~ union accepted)
+  post synced = synced~ union accepted
+       and status = status~ ++ {s |-> <COMPLETED>};

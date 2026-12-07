@@ -1,0 +1,61 @@
+@startuml
+title Tempo Metrics — UC7/UC8: Speed Testing and Result Recording
+actor "Coach" as Coach
+actor "Athlete" as Athlete
+participant "session : TrainingSession" as Session
+participant "sensor : BluetoothSensor" as Sensor
+participant "store : LocalStore" as Store
+participant "sync : SyncManager" as Sync
+
+Coach -> Session : start(startedAt)
+activate Session
+Session -> Store : getSession(sessionId)
+activate Store
+Store --> Session : session
+deactivate Store
+Session -> Session : prepareSensor()
+Session --> Coach : sessionReady
+
+Coach -> Store : getPlayer(playerId)
+activate Store
+Store --> Coach : player
+deactivate Store
+
+Session -> Sensor : connect()
+activate Sensor
+Sensor --> Session : true (READY)
+deactivate Sensor
+
+alt [sensor.connectionStatus == READY]
+  Coach -> Athlete : startSignal
+  create "draft : Result" as Draft
+  Session -> Draft : initDraft(sessionId, playerId)
+  activate Draft
+  par
+    Sensor ->> Session : readMeasurement()
+    Session -> Draft : recordMeasurement(fullTime, gates)
+    Session --> Sensor : ack
+  else
+    Athlete -> Session : sprintCompleted
+  end
+  loop [invalid && attempts < 3]
+    Session -> Draft : validate()
+    Session -> Sensor : retryMeasurement()
+    Sensor ->> Draft : recordMeasurement(fullTime, gates)
+  end
+  Session -> Coach : showResultForReview
+  Coach -> Session : confirmResults()
+  Session -> Draft : finalize(isBest)
+  Session -> Store : saveResult(draft)
+  Session -> Draft : destroy()
+  destroy Draft
+  deactivate Draft
+  ref over Session, Sync, Store : UC11 Sync Data with REST API
+  Session --> Coach : resultRecorded
+else [sensor.connectionStatus == TIMEOUT]
+  Session ->> Coach : notifySensorTimeout
+  Session -> Session : cancelWithoutResults()
+  Session --> Coach : testCancelled
+end
+deactivate Session
+@enduml

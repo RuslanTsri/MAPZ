@@ -1,0 +1,52 @@
+@startuml
+title Tempo Metrics — UC11: Offline-First Sync with ZTU REST API
+actor "Coach" as Coach
+participant "session : TrainingSession" as Session
+participant "sync : SyncManager" as Sync
+participant "store : LocalStore" as Store
+participant "api : ZTURestAPI" as API
+actor "ExpoUpdates" as OTA
+
+Coach -> Session : confirmResults()
+activate Session
+Session -> Sync : flush()
+activate Sync
+Sync -> Store : getQueue()
+activate Store
+Store --> Sync : payloadList
+deactivate Store
+
+alt [session.status == PENDING_SYNC || session.status == SYNCING]
+  create "payload : Syncable" as Payload
+  Sync -> Payload : buildPayload()
+  activate Payload
+  Sync ->> API : POST /api/sync {payload}
+  activate API
+  alt [sync.online == true]
+    API --> Sync : 200 {acceptedIds}
+    Sync -> Store : markSynced(acceptedIds)
+    Sync -> Sync : confirmSync()
+    Sync -> Payload : destroy()
+    destroy Payload
+  else [sync.online == false]
+    API --> Sync : 503 timeout
+    Sync -> Sync : onSyncTimeout()
+    Sync -> Sync : enqueue(payload)
+    Sync ->> Coach : status = PENDING_SYNC
+  end
+  deactivate API
+  deactivate Payload
+else [session.status == DRAFT || session.status == PAUSED]
+  Sync ->> Coach : syncNotApplicable
+end
+
+opt [OTA update available]
+  Coach ->> OTA : GET /api/ota/expo-updates-manifest
+  OTA --> Coach : version 1.2.2
+end
+
+Sync --> Session : flushedCount
+deactivate Sync
+Session --> Coach : syncFinished
+deactivate Session
+@enduml
