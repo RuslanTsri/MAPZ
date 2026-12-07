@@ -25,6 +25,29 @@ export class SyncManager {
     this.logKey = 'tempo_metrics_api_log_v1';
     this.queue = this._loadJson(this.queueKey, []);
     this.apiLog = this._loadJson(this.logKey, []);
+    this.isSyncing = false;
+    this.listeners = [];
+  }
+
+  subscribe(listener) {
+    this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
+  }
+
+  _notifyListeners() {
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
+
+  getPendingCount() {
+    return this.queue.length;
+  }
+
+  getIsSyncing() {
+    return this.isSyncing;
   }
 
   _loadJson(key, fallback) {
@@ -39,6 +62,7 @@ export class SyncManager {
   _persist() {
     this.storage.setItem(this.queueKey, JSON.stringify(this.queue));
     this.storage.setItem(this.logKey, JSON.stringify(this.apiLog.slice(-30)));
+    this._notifyListeners();
   }
 
   setOnline(isOnline) {

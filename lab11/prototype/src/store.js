@@ -2,6 +2,15 @@ import { createSeedData } from './seed.js';
 import { parseCsvRows, parseXlsxRows, validatePlayerImportRows } from './importers.js';
 import { MemoryStorageAdapter, SyncManager } from './syncManager.js';
 
+export const BLE_CONFIG = {
+  SERVICE_UUID: '55535343-fe7d-4ae5-8fa9-9fafd205e455',
+  DEVICE_NAME_PREFIX: ['STM32BLE'],
+  RETRY_CONNECT_COUNT: 3,
+  CONNECT_TIMEOUT: 15000,
+  EXPECTED_SENSORS: 5,
+  MTU_SIZE: 256
+};
+
 export class TempoMetricsApp {
   constructor({ storage, online = true } = {}) {
     this.storage = storage || new MemoryStorageAdapter();
@@ -157,13 +166,18 @@ export class TempoMetricsApp {
     if (!session) throw new Error('Сесію не знайдено');
     const player = this.state.players.find((p) => p.id === playerId);
     if (!player) throw new Error('Спортсмена не знайдено');
-    if (session.status === 'Завершена') throw new Error('Сесію вже завершено');
+    if (session.status === 'Завершена' || session.status === 'Скасована') {
+      throw new Error('Сесію вже завершено або скасовано');
+    }
 
     const fullTime = Number(
       customFullTime !== undefined
         ? customFullTime
         : (3.85 + Math.random() * 0.65).toFixed(2)
     );
+    if (!Number.isFinite(fullTime) || fullTime <= 0) {
+      throw new Error('Час вимірювання має бути додатнім (fullTime > 0)');
+    }
     const gates = [
       Number((fullTime * 0.28).toFixed(2)),
       Number((fullTime * 0.52).toFixed(2)),
@@ -176,7 +190,7 @@ export class TempoMetricsApp {
       playerId,
       fullTime,
       gates,
-      sensorId: 'BLE-TM-GATT-01',
+      sensorId: `${BLE_CONFIG.DEVICE_NAME_PREFIX[0]}-01`,
       measuredAt: new Date().toISOString()
     };
     return this.pendingMeasurement;

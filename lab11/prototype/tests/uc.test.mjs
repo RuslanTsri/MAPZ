@@ -131,3 +131,48 @@ test('UC12: Перевірка та застосування OTA-оновлен�
   assert.equal(applied.currentVersion, '1.2.1');
   assert.equal(applied.updateAvailable, false);
 });
+
+test('Інваріанти (Z/VDM-SL/Alloy): fullTime > 0, унікальність is_best та блокування завершеної сесії', () => {
+  const app = new TempoMetricsApp({ online: true });
+  const session = app.createSession({ teamId: 't-1', title: 'Перевірка інваріантів' });
+
+  // Інваріант fullTime > 0
+  assert.throws(
+    () => app.simulateBluetoothMeasurement({ sessionId: session.id, playerId: 'p-1', customFullTime: 0 }),
+    /fullTime > 0/
+  );
+  assert.throws(
+    () => app.simulateBluetoothMeasurement({ sessionId: session.id, playerId: 'p-1', customFullTime: -1.5 }),
+    /fullTime > 0/
+  );
+
+  // Інваріант унікальності is_best при однаковому найкращому часі
+  app.simulateBluetoothMeasurement({ sessionId: session.id, playerId: 'p-1', customFullTime: 3.5 });
+  app.confirmPendingMeasurement();
+  app.simulateBluetoothMeasurement({ sessionId: session.id, playerId: 'p-1', customFullTime: 3.5 });
+  app.confirmPendingMeasurement();
+  const bestCount = app.state.results.filter((r) => r.playerId === 'p-1' && r.is_best).length;
+  assert.equal(bestCount, 1);
+
+  // Прихований шлях: вимірювання в завершеній сесії заборонено
+  session.status = 'Завершена';
+  assert.throws(
+    () => app.simulateBluetoothMeasurement({ sessionId: session.id, playerId: 'p-1', customFullTime: 3.9 }),
+    /завершено/
+  );
+});
+
+test('SyncManager: підписка subscribe() та getPendingCount()', () => {
+  const app = new TempoMetricsApp({ online: false });
+  let notifications = 0;
+  const unsub = app.sync.subscribe(() => {
+    notifications += 1;
+  });
+
+  app.simulateBluetoothMeasurement({ sessionId: 's-2', playerId: 'p-2', customFullTime: 4.12 });
+  app.confirmPendingMeasurement();
+  assert.equal(app.sync.getPendingCount(), 1);
+  assert.ok(notifications >= 1);
+
+  unsub();
+});
