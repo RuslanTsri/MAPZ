@@ -91,7 +91,7 @@
 
 ## Реферат
 
-Пояснювальна записка: 58 с., 13 рис., 19 табл., 8 додатків, 16 джерел.
+Пояснювальна записка: 46 с., 13 рис., 19 табл., 8 додатків, 16 джерел.
 
 Об'єкт дослідження — процес проведення спортивних тестувань швидкості з апаратним сенсором часу, обліку результатів тренувальних сесій та формування рейтингів спортсменів. Предмет дослідження — комплекс графічних і формальних моделей програмної системи «Tempo Metrics», методи їх верифікації, оцінювання якості та перетворення на тестований програмний код.
 
@@ -103,7 +103,7 @@
 
 ## Abstract
 
-Explanatory note: 58 p., 13 fig., 19 tables, 8 appendices, 16 references.
+Explanatory note: 46 p., 13 fig., 19 tables, 8 appendices, 16 references.
 
 The object of research is the process of conducting athletic speed tests using a hardware Bluetooth timing sensor, recording training session results, and calculating athlete rankings. The subject of research is the set of graphical and formal models of the "Tempo Metrics" software system, methods of their verification, quality assessment, and model-based code generation.
 
@@ -177,7 +177,7 @@ KEYWORDS: SOFTWARE MODELING, UML, STATE MACHINE, FORMAL SPECIFICATION, ALLOY, BP
 
 **Практичне значення:** створений пакет узгоджених моделей, формальних інваріантів, тест-кейсів та веб-прототип із Docker-конфігурацією є безпосередньою основою для подальшого розвитку системи «Tempo Metrics» у рамках дипломного проєктування та впровадження на базі Innovation HUB Житомирської політехніки.
 
-**Структура записки:** пояснювальна записка складається зі вступу, чотирьох розділів, висновків, списку використаних джерел (16 найменувань) та 8 додатків; основна частина містить 58 сторінок, 13 рисунків і 19 таблиць.
+**Структура записки:** пояснювальна записка складається зі вступу, чотирьох розділів, висновків, списку використаних джерел (16 найменувань) та 8 додатків; загальний обсяг становить 46 сторінок, 13 рисунків і 19 таблиць.
 
 ---
 
