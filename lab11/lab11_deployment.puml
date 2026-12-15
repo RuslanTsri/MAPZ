@@ -1,46 +1,28 @@
 @startuml
-' Діаграма розгортання конвеєра «модель → код → розгортання» Tempo Metrics (Лаб. 11)
-title Розгортання: прототип Tempo Metrics, CI/CD, сервер Житомирської політехніки та мобільний реліз
-skinparam defaultFontName "DejaVu Sans"
-skinparam nodeBackgroundColor #F5F9FF
-skinparam nodeBorderColor #2F6DB5
-skinparam artifactBackgroundColor #FFFDF4
-skinparam databaseBackgroundColor #E9F6E9
+title Tempo Metrics — Deployment Pipeline (Lab 11: Java 21 + PostgreSQL + Prototype)
+left to right direction
+skinparam componentStyle uml2
 
-node "Робоче місце розробника" as PC <<device>> {
-  node "IDE / AI-агент" as IDE <<executionEnvironment>> {
-    artifact "lab11/prototype/\n(HTML, CSS, ES Modules, node --test)" as Proto
-    artifact "lab01–lab10 моделі (.puml, .als, .bpmn)" as Models
+node "Developer Workstation" as PC {
+  artifact "lab11/models/*.puml, .als, .bpmn, .csv" as Models
+  artifact "lab11/src/ (Java 21 + JUnit 5)" as JavaSrc
+  artifact "lab11/prototype/ (Web Demo)" as WebDemo
+}
+
+node "GitLab (git.ztu.edu.ua)" as GitLab {
+  artifact ".gitlab-ci.yml\nbuild -> test (JUnit + JaCoCo) -> deploy_review" as CI
+}
+
+node "Docker Compose Host" as DockerHost {
+  node "app container (eclipse-temurin:21-jre-alpine)" as AppCont {
+    artifact "tempo-metrics.jar\nGET /health, POST /sessions/{id}/{event}" as Jar
+  }
+  node "db container (postgres:16-alpine)" as DbCont {
+    database "tempometrics DB\nsession_events" as PgDb
   }
 }
 
-node "GitHub / git.ztu.edu.ua" as Git <<server>> {
-  artifact "Репозиторій проєкту" as Repo
-  artifact "CI/CD конвеєр\n(node --test tests/uc.test.mjs)" as CI
-}
-
-node "Статичний хостинг (GitHub Pages / Vercel)" as Hosting <<cloud>> {
-  artifact "Веб-прототип Tempo Metrics\n(index.html + SyncManager + Seed)" as WebApp
-}
-
-node "Сервер Житомирської політехніки" as ZtuServer <<server>> {
-  artifact "REST API (Node.js / TypeScript)\n/api/auth, /teams, /players, /sessions, /results" as API
-  database "Реляційна БД Політехніки\n(Teams, Players, Sessions, Results)" as DB
-}
-
-node "Мобільний пристрій + BLE" as Mobile <<device>> {
-  artifact "Tempo Metrics (Google Play)" as PlayApp
-  artifact "Bluetooth-сенсор часу (GATT)" as BLE
-}
-
-cloud "Expo Updates (OTA)" as OTA
-
-PC --> Repo : git push (HTTPS/SSH)
-Repo --> CI : запуск автотестів UC1–UC12
-CI --> Hosting : деплой статичного прототипу
-WebApp ..> API : HTTPS REST/JSON (або mock/localStorage)
-PlayApp --> API : HTTPS REST/JSON
-PlayApp --> BLE : Bluetooth LE (fullTime, gates)
-OTA --> PlayApp : OTA JS-bundle
-API --> DB : SQL
+PC --> GitLab : git push
+GitLab --> DockerHost : docker compose up -d --build
+Jar --> PgDb : JDBC (TCP 5432)
 @enduml

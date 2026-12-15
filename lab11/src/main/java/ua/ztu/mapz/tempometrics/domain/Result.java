@@ -7,7 +7,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-/** Результат вимірювання забігу (models/lab02_classes.puml, інваріанти Z/VDM-SL). */
+/**
+ * Результат вимірювання забігу (models/lab02_classes.puml, Z/VDM-SL інваріанти).
+ * Інваріант БП2: fullTime > 0, gates.size() <= 8.
+ */
 public class Result implements Syncable {
     public static final int MAX_GATES = 8;
 
@@ -15,41 +18,40 @@ public class Result implements Syncable {
     private UUID sessionId;
     private UUID playerId;
     private BigDecimal fullTime;
-    private List<BigDecimal> gates = new ArrayList<>();
+    private final List<BigDecimal> gates = new ArrayList<>();
     private boolean isBest;
     private SyncStatus syncStatus = SyncStatus.LOCAL_ONLY;
 
     public Result(UUID id, UUID sessionId, UUID playerId, BigDecimal fullTime, List<BigDecimal> gates) {
         this.id = id != null ? id : UUID.randomUUID();
         initDraft(sessionId, playerId);
-        if (fullTime != null) {
-            recordMeasurement(fullTime, gates);
-        }
+        recordMeasurement(fullTime, gates);
     }
 
     public void initDraft(UUID sessionId, UUID playerId) {
-        if (sessionId == null || playerId == null) {
-            throw new IllegalArgumentException("sessionId та playerId обов'язкові");
-        }
         this.sessionId = sessionId;
         this.playerId = playerId;
+        this.isBest = false;
+        this.syncStatus = SyncStatus.LOCAL_ONLY;
     }
 
     public void recordMeasurement(BigDecimal fullTime, List<BigDecimal> gates) {
         if (fullTime == null || fullTime.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Інваріант порушено: fullTime має бути > 0");
+            throw new IllegalArgumentException("Invariant violation: fullTime must be > 0");
         }
-        List<BigDecimal> safeGates = gates != null ? new ArrayList<>(gates) : new ArrayList<>();
-        if (safeGates.size() > MAX_GATES) {
-            throw new IllegalArgumentException("Інваріант порушено: кількість гейтів <= " + MAX_GATES);
+        if (gates != null && gates.size() > MAX_GATES) {
+            throw new IllegalArgumentException("Invariant violation: gates count must be <= " + MAX_GATES);
         }
         this.fullTime = fullTime;
-        this.gates = safeGates;
+        this.gates.clear();
+        if (gates != null) {
+            this.gates.addAll(gates);
+        }
     }
 
     public void finalize(boolean isBest) {
         if (!validate()) {
-            throw new IllegalStateException("Неможливо зафіксувати невалідний результат");
+            throw new IllegalStateException("Cannot finalize invalid result");
         }
         this.isBest = isBest;
     }
@@ -57,21 +59,20 @@ public class Result implements Syncable {
     public boolean validate() {
         return fullTime != null
                 && fullTime.compareTo(BigDecimal.ZERO) > 0
-                && gates != null
                 && gates.size() <= MAX_GATES;
     }
 
     public BigDecimal averageGateSplit() {
-        if (gates == null || gates.isEmpty() || fullTime == null) {
-            return BigDecimal.ZERO;
+        if (gates.isEmpty()) {
+            return fullTime;
         }
         return fullTime.divide(BigDecimal.valueOf(gates.size()), 3, RoundingMode.HALF_UP);
     }
 
     @Override
     public String buildPayload() {
-        return "{\"type\":\"Result\",\"id\":\"" + id + "\",\"sessionId\":\"" + sessionId
-                + "\",\"playerId\":\"" + playerId + "\",\"fullTime\":" + fullTime
+        return "{\"id\":\"" + id + "\",\"sessionId\":\"" + sessionId
+                + "\",\"playerId\":\"" + playerId + "\",\"full_time\":" + fullTime
                 + ",\"is_best\":" + isBest + "}";
     }
 
@@ -90,6 +91,6 @@ public class Result implements Syncable {
     public BigDecimal getFullTime() { return fullTime; }
     public List<BigDecimal> getGates() { return Collections.unmodifiableList(gates); }
     public boolean isBest() { return isBest; }
-    public void setBest(boolean best) { this.isBest = best; }
+    public void setBest(boolean best) { isBest = best; }
     public SyncStatus getSyncStatus() { return syncStatus; }
 }

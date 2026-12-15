@@ -1,6 +1,6 @@
 package ua.ztu.mapz.tempometrics.domain;
 
-/** Події переходів T2–T16 та I1 діаграми станів TrainingSession. */
+/** Події машини станів TrainingSession (T2–T16, I1). */
 public enum SessionEvent {
     SCHEDULE,
     START,

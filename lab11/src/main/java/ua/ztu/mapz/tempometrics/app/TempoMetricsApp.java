@@ -14,13 +14,13 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Серверний REST API контейнер Tempo Metrics (C4, Лаб. 9).
+ * Мінімальний серверний застосунок Tempo Metrics (C4-контейнер REST API ЖТДУ).
  * GET  /health                   — перевірка працездатності (Docker / CI)
  * POST /sessions/{id}/{event}    — виконати перехід діаграми станів TrainingSession
  * GET  /sessions/{id}            — поточний стан та історія переходів
@@ -42,8 +42,8 @@ public class TempoMetricsApp {
                 : new JdbcSessionEventLog(dbUrl, System.getenv("DB_USER"), System.getenv("DB_PASSWORD"));
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         new TempoMetricsApp(log).start(port);
-        System.out.println("Tempo Metrics API запущено на порту " + port
-                + (dbUrl == null ? " (у пам'яті)" : " (PostgreSQL)"));
+        System.out.println("Tempo Metrics API running on port " + port
+                + (dbUrl == null ? " (in-memory log)" : " (PostgreSQL)"));
     }
 
     public HttpServer start(int port) throws IOException {
@@ -57,24 +57,24 @@ public class TempoMetricsApp {
     private void handleSession(HttpExchange ex) throws IOException {
         String[] parts = ex.getRequestURI().getPath().split("/");
         if (parts.length < 3) {
-            send(ex, 404, "Не знайдено");
+            send(ex, 404, "Not found");
             return;
         }
         String id = parts[2];
         TrainingSession session = sessions.computeIfAbsent(id,
-                k -> new TrainingSession(UUID.randomUUID(), demoTeamId, "Sprint 30m", new SyncManager(new LocalStore(), true)));
+                k -> new TrainingSession(UUID.randomUUID(), demoTeamId, "Sprint 30m", new SyncManager(new LocalStore())));
 
         if ("POST".equals(ex.getRequestMethod()) && parts.length == 4) {
             try {
                 SessionEvent event = SessionEvent.valueOf(parts[3]);
                 Object payload = event == SessionEvent.RECORD_RESULT
                         ? new Result(UUID.randomUUID(), session.getId(), demoPlayerId,
-                        new BigDecimal("3.94"), List.of(new BigDecimal("1.10"), new BigDecimal("2.05"), new BigDecimal("3.94")))
+                        new BigDecimal("3.94"), Arrays.asList(new BigDecimal("1.10"), new BigDecimal("3.94")))
                         : null;
                 session.fire(event, payload);
                 log.append(id, event.name(), session.getStatus().name());
             } catch (IllegalArgumentException e) {
-                send(ex, 400, "Невідома подія: " + parts[3]);
+                send(ex, 400, "Unknown event: " + parts[3]);
                 return;
             } catch (TransitionRejectedException e) {
                 send(ex, 409, e.getMessage());

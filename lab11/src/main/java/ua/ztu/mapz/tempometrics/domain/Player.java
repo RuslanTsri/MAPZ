@@ -2,6 +2,7 @@ package ua.ztu.mapz.tempometrics.domain;
 
 import java.util.UUID;
 
+/** Гравець у складі команди (models/lab02_classes.puml). */
 public class Player implements Syncable {
     private final UUID id;
     private UUID teamId;
@@ -11,20 +12,18 @@ public class Player implements Syncable {
     private SyncStatus syncStatus = SyncStatus.LOCAL_ONLY;
 
     public Player(UUID id, UUID teamId, String fullName, int jerseyNumber, String externalCode) {
-        if (fullName == null || fullName.isBlank()) {
-            throw new IllegalArgumentException("Ім'я гравця обов'язкове");
-        }
         this.id = id != null ? id : UUID.randomUUID();
         this.teamId = teamId;
-        this.fullName = fullName.trim();
+        this.fullName = fullName;
         this.jerseyNumber = jerseyNumber;
         this.externalCode = externalCode;
     }
 
     public void updateData(String fullName, int jerseyNumber) {
-        if (fullName != null && !fullName.isBlank()) {
-            this.fullName = fullName.trim();
+        if (fullName == null || fullName.isBlank()) {
+            throw new IllegalArgumentException("Player fullName is required");
         }
+        this.fullName = fullName.trim();
         this.jerseyNumber = jerseyNumber;
     }
 
@@ -34,7 +33,7 @@ public class Player implements Syncable {
 
     @Override
     public String buildPayload() {
-        return "{\"type\":\"Player\",\"id\":\"" + id + "\",\"fullName\":\"" + fullName + "\"}";
+        return "{\"id\":\"" + id + "\",\"teamId\":\"" + teamId + "\",\"fullName\":\"" + fullName + "\"}";
     }
 
     @Override

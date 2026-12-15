@@ -6,7 +6,7 @@ RUN mvn -B -q dependency:go-offline
 COPY src ./src
 RUN mvn -B -q package
 
-# Етап 2: мінімальний образ для запуску
+# Етап 2: мінімальний образ для запуску (JRE 21 + jar)
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 COPY --from=build /src/target/tempo-metrics.jar /app/tempo-metrics.jar

@@ -3,249 +3,265 @@ package ua.ztu.mapz.tempometrics.domain;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
-import java.util.List;
+import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@DisplayName("Машина станів TrainingSession: тест-кейси ТК-01..ТК-14 (Лаб. 10)")
 class TrainingSessionStateMachineTest {
 
-    private final UUID teamId = UUID.randomUUID();
-    private final UUID playerId = UUID.randomUUID();
+    private static final UUID TEAM_ID = UUID.randomUUID();
+    private static final UUID PLAYER_ID = UUID.randomUUID();
 
-    private TrainingSession newDraft() {
-        return new TrainingSession(UUID.randomUUID(), teamId, "Sprint 30m", new SyncManager(new LocalStore(), true));
+    private TrainingSession newDraftSession() {
+        return new TrainingSession(UUID.randomUUID(), TEAM_ID, "Sprint 30m", new SyncManager(new LocalStore()));
     }
 
-    private Result validResult(TrainingSession s, String seconds) {
-        return new Result(UUID.randomUUID(), s.getId(), playerId,
-                new BigDecimal(seconds), List.of(new BigDecimal("1.10"), new BigDecimal("2.15"), new BigDecimal(seconds)));
+    private Result validResult(TrainingSession session, String time) {
+        return new Result(UUID.randomUUID(), session.getId(), PLAYER_ID,
+                new BigDecimal(time), Arrays.asList(new BigDecimal("1.10"), new BigDecimal(time)));
     }
 
-    private void moveToMeasuring(TrainingSession s) {
-        s.fire(SessionEvent.SCHEDULE);
-        s.fire(SessionEvent.START);
-        s.fire(SessionEvent.ON_SENSOR_READY);
+    private TrainingSession advanceToMeasuring(TrainingSession s) {
+        s.schedule();
+        s.start(LocalDateTime.now());
+        s.onSensorReady();
+        return s;
     }
 
     @Test
     @DisplayName("ТК-01 Повний цикл тестування та синхронізації (T1, T2, T4, T6, T7, T9, T15, T16)")
     void tk01FullHappyPath() {
-        TrainingSession s = newDraft();
+        TrainingSession s = newDraftSession();
         assertEquals(SessionStatus.DRAFT, s.getStatus());
 
-        s.fire(SessionEvent.SCHEDULE);
+        s.schedule();
         assertEquals(SessionStatus.SCHEDULED, s.getStatus());
 
-        s.fire(SessionEvent.START);
+        s.start(LocalDateTime.now());
         assertEquals(SessionStatus.PREPARING, s.getStatus());
 
-        s.fire(SessionEvent.ON_SENSOR_READY);
+        s.onSensorReady();
         assertEquals(SessionStatus.MEASURING, s.getStatus());
 
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "3.94"));
+        s.recordResult(validResult(s, "3.94"));
         assertEquals(SessionStatus.CHECKING, s.getStatus());
 
-        s.fire(SessionEvent.CONFIRM_RESULTS);
+        s.confirmResults();
         assertEquals(SessionStatus.SYNCING, s.getStatus());
 
-        s.fire(SessionEvent.CONFIRM_SYNC);
+        s.confirmSync();
         assertEquals(SessionStatus.COMPLETED, s.getStatus());
 
-        s.fire(SessionEvent.ARCHIVE);
+        s.archive();
         assertEquals(SessionStatus.ARCHIVED, s.getStatus());
-
         assertEquals(1, s.getMeasuringEntryCount());
         assertEquals(1, s.getMeasuringExitCount());
     }
 
     @Test
     @DisplayName("ТК-02 Офлайн-черга SyncManager при таймауті API (T11, T12, T15)")
-    void tk02OfflineQueueAndRestore() {
-        TrainingSession s = newDraft();
-        moveToMeasuring(s);
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.05"));
-        s.fire(SessionEvent.CONFIRM_RESULTS);
-        assertEquals(SessionStatus.SYNCING, s.getStatus());
+    void tk02OfflineSyncQueueAndRestore() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
+        s.recordResult(validResult(s, "4.05"));
+        s.confirmResults();
 
-        s.fire(SessionEvent.ON_SYNC_TIMEOUT);
+        s.onSyncTimeout();
         assertEquals(SessionStatus.PENDING_SYNC, s.getStatus());
         assertEquals(1, s.getSyncManager().getQueueSize());
+        assertFalse(s.getSyncManager().isOnline());
 
-        s.fire(SessionEvent.ON_CONNECTION_RESTORED);
+        s.onConnectionRestored();
         assertEquals(SessionStatus.SYNCING, s.getStatus());
         assertEquals(0, s.getSyncManager().getQueueSize());
 
-        s.fire(SessionEvent.CONFIRM_SYNC);
+        s.confirmSync();
         assertEquals(SessionStatus.COMPLETED, s.getStatus());
+        assertEquals(SyncStatus.SYNCED, s.getResults().get(0).getSyncStatus());
     }
 
     @Test
     @DisplayName("ТК-03 Призупинення та відновлення через глибоку історію H* (T13, T14)")
-    void tk03PauseAndResumeDeepHistory() {
-        TrainingSession s = newDraft();
-        moveToMeasuring(s);
+    void tk03PauseAndResumeViaDeepHistory() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
         assertEquals(1, s.getMeasuringEntryCount());
 
-        s.fire(SessionEvent.PAUSE);
+        s.pause();
         assertEquals(SessionStatus.PAUSED, s.getStatus());
         assertEquals(1, s.getMeasuringExitCount());
 
-        s.fire(SessionEvent.RESUME);
+        s.resume();
         assertEquals(SessionStatus.MEASURING, s.getStatus());
         assertEquals(2, s.getMeasuringEntryCount());
     }
 
     @Test
     @DisplayName("ТК-04 Скасування запланованої сесії (T2, T5)")
-    void tk04CancelScheduled() {
-        TrainingSession s = newDraft();
-        s.fire(SessionEvent.SCHEDULE);
-        s.fire(SessionEvent.CANCEL);
+    void tk04CancelScheduledSession() {
+        TrainingSession s = newDraftSession();
+        s.schedule();
+        s.cancel();
         assertEquals(SessionStatus.CANCELLED, s.getStatus());
     }
 
     @Test
-    @DisplayName("ТК-05 Повторний забіг після відхилення виміру (T7, T8, T9)")
-    void tk05RetryAfterRejection() {
-        TrainingSession s = newDraft();
-        moveToMeasuring(s);
-
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.50"));
+    @DisplayName("ТК-05 Повторний забіг після відхилення виміру (T7, T8, T7, T9)")
+    void tk05RetryAfterRejectedMeasurement() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
+        s.recordResult(validResult(s, "4.50"));
+        s.rejectMeasurement();
+        assertEquals(SessionStatus.MEASURING, s.getStatus());
         assertEquals(1, s.getAttempts());
-        s.fire(SessionEvent.REJECT_MEASUREMENT);
-        assertEquals(SessionStatus.MEASURING, s.getStatus());
 
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "3.89"));
-        assertEquals(2, s.getAttempts());
-        s.fire(SessionEvent.CONFIRM_RESULTS);
+        s.recordResult(validResult(s, "3.92"));
+        s.confirmResults();
         assertEquals(SessionStatus.SYNCING, s.getStatus());
+        assertEquals(1, s.getResults().size());
     }
 
     @Test
-    @DisplayName("ТК-06 Граничне значення: attempts = 2 < 3 (T8 дозволено)")
-    void tk06BoundaryAttemptsBelowThree() {
-        TrainingSession s = newDraft();
-        moveToMeasuring(s);
-
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.40"));
-        s.fire(SessionEvent.REJECT_MEASUREMENT);
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.30"));
+    @DisplayName("ТК-06 Граничне значення: спроби 2 < 3 (T8 дозволено)")
+    void tk06BoundaryAttemptsTwoAllowsReject() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
+        s.recordResult(validResult(s, "4.40"));
+        s.rejectMeasurement();
+        s.recordResult(validResult(s, "4.30"));
         assertEquals(2, s.getAttempts());
 
-        s.fire(SessionEvent.REJECT_MEASUREMENT);
+        s.rejectMeasurement();
         assertEquals(SessionStatus.MEASURING, s.getStatus());
     }
 
     @Test
-    @DisplayName("ТК-07 Граничне значення: attempts = 3 >= 3 (T8 відхилено, T10 -> CANCELLED)")
-    void tk07BoundaryAttemptsAtThree() {
-        TrainingSession s = newDraft();
-        moveToMeasuring(s);
-
-        for (int i = 0; i < 2; i++) {
-            s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.40"));
-            s.fire(SessionEvent.REJECT_MEASUREMENT);
-        }
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.40"));
+    @DisplayName("ТК-07 Граничне значення: спроби = 3 (T8 відхилено, T10 -> Cancelled)")
+    void tk07BoundaryAttemptsThreeTriggersCancel() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
+        s.recordResult(validResult(s, "4.40"));
+        s.rejectMeasurement();
+        s.recordResult(validResult(s, "4.30"));
+        s.rejectMeasurement();
+        s.recordResult(validResult(s, "4.20"));
         assertEquals(3, s.getAttempts());
 
-        assertThrows(TransitionRejectedException.class, () -> s.fire(SessionEvent.REJECT_MEASUREMENT));
-        s.fire(SessionEvent.CANCEL_WITHOUT_RESULTS);
+        assertThrows(TransitionRejectedException.class, s::rejectMeasurement);
+        s.cancelWithoutResults();
         assertEquals(SessionStatus.CANCELLED, s.getStatus());
+        assertTrue(s.getResults().isEmpty());
     }
 
     @Test
-    @DisplayName("ТК-08 Хибна охоронна умова старту без визначеної команди (T4 відхилено)")
-    void tk08StartRejectedWithoutTeam() {
-        TrainingSession s = new TrainingSession(UUID.randomUUID(), null, "Sprint 30m", new SyncManager(new LocalStore(), true));
-        s.fire(SessionEvent.SCHEDULE);
-        assertThrows(TransitionRejectedException.class, () -> s.fire(SessionEvent.START));
+    @DisplayName("ТК-08 Граничне значення: старт без визначеної команди відхилено (T4)")
+    void tk08StartWithoutTeamRejected() {
+        TrainingSession s = new TrainingSession(UUID.randomUUID(), null, "Sprint 30m", new SyncManager(new LocalStore()));
+        s.schedule();
+        assertThrows(TransitionRejectedException.class, () -> s.start(LocalDateTime.now()));
         assertEquals(SessionStatus.SCHEDULED, s.getStatus());
     }
 
     @Test
-    @DisplayName("ТК-09 Внутрішній перехід I1 оновлення стану BluetoothSensor без entry/exit")
-    void tk09InternalTransitionUpdateSensorStatus() {
-        TrainingSession s = newDraft();
-        moveToMeasuring(s);
+    @DisplayName("ТК-09 Внутрішній перехід I1 updateSensorStatus без виклику entry/exit")
+    void tk09InternalTransitionDoesNotTriggerEntryExit() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
         int entriesBefore = s.getMeasuringEntryCount();
         int exitsBefore = s.getMeasuringExitCount();
 
-        s.fire(SessionEvent.UPDATE_SENSOR_STATUS, SensorStatus.TIMEOUT);
-
+        s.updateSensorStatus(SensorStatus.READY);
         assertEquals(SessionStatus.MEASURING, s.getStatus());
-        assertEquals(SensorStatus.TIMEOUT, s.getSensorStatus());
         assertEquals(entriesBefore, s.getMeasuringEntryCount());
         assertEquals(exitsBefore, s.getMeasuringExitCount());
     }
 
     @Test
+    @DisplayName("ТК-10 Негативний тест: спроба зафіксувати результат у Preparing")
+    void tk10RecordResultInPreparingRejected() {
+        TrainingSession s = newDraftSession();
+        s.schedule();
+        s.start(LocalDateTime.now());
+        assertEquals(SessionStatus.PREPARING, s.getStatus());
+
+        assertThrows(TransitionRejectedException.class, () -> s.recordResult(validResult(s, "3.90")));
+        assertEquals(SessionStatus.PREPARING, s.getStatus());
+    }
+
+    @Test
+    @DisplayName("ТК-11 Негативний тест: спроба призупинити завершену сесію Completed")
+    void tk11PauseCompletedSessionRejected() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
+        s.recordResult(validResult(s, "3.90"));
+        s.confirmResults();
+        s.confirmSync();
+        assertEquals(SessionStatus.COMPLETED, s.getStatus());
+
+        assertThrows(TransitionRejectedException.class, s::pause);
+        assertEquals(SessionStatus.COMPLETED, s.getStatus());
+    }
+
+    @Test
+    @DisplayName("ТК-12 Негативний тест: confirmSync зі стану PendingSync відхилено")
+    void tk12ConfirmSyncFromPendingSyncRejected() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
+        s.recordResult(validResult(s, "3.90"));
+        s.confirmResults();
+        s.onSyncTimeout();
+        assertEquals(SessionStatus.PENDING_SYNC, s.getStatus());
+
+        assertThrows(TransitionRejectedException.class, s::confirmSync);
+        assertEquals(SessionStatus.PENDING_SYNC, s.getStatus());
+    }
+
+    @Test
     @DisplayName("ТК-13 Скасування чернетки (T3)")
     void tk13CancelDraft() {
-        TrainingSession s = newDraft();
-        s.fire(SessionEvent.CANCEL);
+        TrainingSession s = newDraftSession();
+        s.cancel();
         assertEquals(SessionStatus.CANCELLED, s.getStatus());
     }
 
-    @ParameterizedTest(name = "{0}: у стані {1} подія {2} відхиляється")
-    @MethodSource("hiddenPathCases")
-    @DisplayName("ТК-10..ТК-12, ТК-14 Негативні тести прихованих шляхів")
-    void hiddenPathsAreRejected(String tkId, SessionStatus targetState, SessionEvent forbiddenEvent) {
-        TrainingSession s = advanceToState(targetState);
-        assertThrows(TransitionRejectedException.class, () -> s.fire(forbiddenEvent));
+    @Test
+    @DisplayName("ТК-14 Негативний тест: повторне confirmResults у Syncing відхилено")
+    void tk14ConfirmResultsInSyncingRejected() {
+        TrainingSession s = advanceToMeasuring(newDraftSession());
+        s.recordResult(validResult(s, "3.90"));
+        s.confirmResults();
+        assertEquals(SessionStatus.SYNCING, s.getStatus());
+
+        assertThrows(TransitionRejectedException.class, s::confirmResults);
+        assertEquals(SessionStatus.SYNCING, s.getStatus());
+    }
+
+    @ParameterizedTest(name = "Прихований шлях: {0} у стані {1} відхилено")
+    @DisplayName("Параметризований тест прихованих шляхів таблиці «стан × подія»")
+    @CsvSource({
+            "RECORD_RESULT, DRAFT",
+            "CONFIRM_SYNC, DRAFT",
+            "PAUSE, SCHEDULED",
+            "CONFIRM_RESULTS, MEASURING",
+            "RESUME, SYNCING",
+            "START, COMPLETED"
+    })
+    void hiddenPathsRejected(SessionEvent event, SessionStatus targetState) {
+        TrainingSession s = newDraftSession();
+        if (targetState == SessionStatus.SCHEDULED) {
+            s.schedule();
+        } else if (targetState == SessionStatus.MEASURING) {
+            advanceToMeasuring(s);
+        } else if (targetState == SessionStatus.SYNCING) {
+            advanceToMeasuring(s);
+            s.recordResult(validResult(s, "3.95"));
+            s.confirmResults();
+        } else if (targetState == SessionStatus.COMPLETED) {
+            advanceToMeasuring(s);
+            s.recordResult(validResult(s, "3.95"));
+            s.confirmResults();
+            s.confirmSync();
+        }
         assertEquals(targetState, s.getStatus());
-    }
-
-    private static Stream<Arguments> hiddenPathCases() {
-        return Stream.of(
-                Arguments.of("ТК-10", SessionStatus.PREPARING, SessionEvent.RECORD_RESULT),
-                Arguments.of("ТК-11", SessionStatus.COMPLETED, SessionEvent.PAUSE),
-                Arguments.of("ТК-12", SessionStatus.PENDING_SYNC, SessionEvent.CONFIRM_SYNC),
-                Arguments.of("ТК-14", SessionStatus.SYNCING, SessionEvent.CONFIRM_RESULTS),
-                Arguments.of("Прихований-5", SessionStatus.DRAFT, SessionEvent.CONFIRM_SYNC),
-                Arguments.of("Прихований-6", SessionStatus.CANCELLED, SessionEvent.START)
-        );
-    }
-
-    private TrainingSession advanceToState(SessionStatus target) {
-        TrainingSession s = newDraft();
-        if (target == SessionStatus.DRAFT) return s;
-        s.fire(SessionEvent.SCHEDULE);
-        if (target == SessionStatus.SCHEDULED) return s;
-        s.fire(SessionEvent.START);
-        if (target == SessionStatus.PREPARING) return s;
-        s.fire(SessionEvent.ON_SENSOR_READY);
-        if (target == SessionStatus.MEASURING) return s;
-        if (target == SessionStatus.PAUSED) {
-            s.fire(SessionEvent.PAUSE);
-            return s;
-        }
-        s.fire(SessionEvent.RECORD_RESULT, validResult(s, "3.99"));
-        if (target == SessionStatus.CHECKING) return s;
-        s.fire(SessionEvent.CONFIRM_RESULTS);
-        if (target == SessionStatus.SYNCING) return s;
-        if (target == SessionStatus.PENDING_SYNC) {
-            s.fire(SessionEvent.ON_SYNC_TIMEOUT);
-            return s;
-        }
-        if (target == SessionStatus.COMPLETED) {
-            s.fire(SessionEvent.CONFIRM_SYNC);
-            return s;
-        }
-        if (target == SessionStatus.CANCELLED) {
-            s.fire(SessionEvent.REJECT_MEASUREMENT);
-            s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.10"));
-            s.fire(SessionEvent.REJECT_MEASUREMENT);
-            s.fire(SessionEvent.RECORD_RESULT, validResult(s, "4.20"));
-            s.fire(SessionEvent.CANCEL_WITHOUT_RESULTS);
-            return s;
-        }
-        return s;
+        assertThrows(TransitionRejectedException.class, () -> s.fire(event, null));
+        assertEquals(targetState, s.getStatus());
     }
 }

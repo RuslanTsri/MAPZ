@@ -1,6 +1,5 @@
-# Конвеєр CI/CD для git.ztu.edu.ua (Лаб. 11, Tempo Metrics)
-# build → test (JUnit + JaCoCo) → deploy (Docker Compose + димовий тест PostgreSQL)
-
+# Конвеєр CI/CD для git.ztu.edu.ua (Лаб. 11):
+# build → test (JUnit + JaCoCo) → deploy_review (docker compose + димовий тест)
 stages: [build, test, deploy]
 
 variables:
@@ -53,18 +52,3 @@ deploy_review:
     - docker compose logs app
   after_script:
     - cd lab11 && docker compose down -v
-
-publish_image:
-  stage: deploy
-  image: docker:27
-  services: [docker:27-dind]
-  variables:
-    DOCKER_TLS_CERTDIR: "/certs"
-  needs: [deploy_review]
-  script:
-    - cd lab11
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
-    - docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$CI_REGISTRY_IMAGE:latest" .
-    - docker push --all-tags "$CI_REGISTRY_IMAGE"
-  rules:
-    - if: $CI_REGISTRY && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
