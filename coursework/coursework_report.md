@@ -1487,7 +1487,7 @@ for (const r of playerResults) {
 - [docker-compose.yml](../lab11/prototype/docker-compose.yml) із двома сервісами відповідно до C4-діаграми контейнерів: `tempo-web` (порт `8080:80`) та `tempo-db` (`postgres:16-alpine` з healthcheck `pg_isready`, томом `tempo_pgdata` і змінною середовища `${TEMPO_DB_PASSWORD}` без захардкодженого пароля);
 - конвеєр [.gitlab-ci.yml](../.gitlab-ci.yml) з етапами `build` (завдання `build` — синтаксична перевірка `node --check`), `test` (завдання `test` із генерацією звітів `reports/junit.xml` та `reports/cobertura-coverage.xml`) і `deploy` (завдання `pages` для публікації на GitLab Pages із гілки `main`), а також робочий процес [.github/workflows/ci.yml](../.github/workflows/ci.yml) для дзеркала GitHub (`RuslanTsri/MAPZ`).
 
-Статус останнього зеленого конвеєра GitLab: **потрібно оновити після `git push` у GitLab** (№ конвеєра: `#PENDING_GITLAB_PIPELINE`, хеш коміту: `PENDING_COMMIT_SHA`). Локальну працездатність тестів у середовищі `Node.js v24.14.0` підтверджено повністю (27/27).
+Статус останнього зеленого конвеєра GitLab: **успішно виконано (`success`)** — № конвеєра: **`#3200772434`** (`https://gitlab.com/ipz234_tsri/mapz/-/pipelines/3200772434`), хеш коміту: **`1db7cb2`** (`1db7cb21acfc013e7d5394de6baa980194670144`). Локальну й CI-працездатність тестів у середовищі `Node.js` підтверджено повністю (27/27).
 
 ### 4.5. Наскрізна простежуваність «вимога → модель → специфікація → код → тест → конвеєр»
 
