@@ -1434,7 +1434,7 @@ endlegend
 Для підтримання узгодженості між моделями та кодом прототипу створено файл правил [AGENTS.md](../lab11/prototype/AGENTS.md), який визначає:
 1. **Джерела істини:** `coursework/models/*.puml`, `.txt`, `.als`, `ADR-001_ztu_rest_api.md` (зміни спочатку вносяться в моделі, потім у код).
 2. **Відображення елементів моделей у код** (таблиця 4.2).
-3. **Обов'язкову перевірку перед комітом:** прогін `node --test tests/uc.test.mjs`.
+3. **Обов'язкову перевірку перед комітом:** прогін `node --test tests/uc.test.mjs tests/lab10.test.mjs`.
 
 Таблиця 4.2 — Відображення елементів моделей у код прототипу (`lab11/prototype/`)
 
@@ -1476,7 +1476,7 @@ for (const r of playerResults) {
 
 ### 4.3. Автоматизовані тести
 
-Прототип `lab11/prototype/` оснащено набором автоматизованих тестів у файлах [tests/uc.test.mjs](../lab11/prototype/tests/uc.test.mjs) (13 сценаріїв) та [tests/lab10.test.mjs](../lab11/prototype/tests/lab10.test.mjs) (14 тест-кейсів `ТК-01`–`ТК-14` + інваріанти `Result`) на базі вбудованого раннера `node --test` (Node.js `v24.14.0`) [15]. Набір покриває всі 12 варіантів використання (`UC1`–`UC12`), усі 10 станів `SessionStatus` (`Draft`..`Cancelled`, включно зі складеним `InProgress`), альтернативний потік відхилення виміру до межі `attempts = 3`, перевірку інваріантів (`fullTime > 0`, унікальність `is_best`), блокування завершеної сесії, механізм підписок `SyncManager.subscribe()` і відповідність усіх доменних класів (`User`, `Coach`, `Athlete`, `Team`, `Player`, `TrainingSession`, `Result`, `BluetoothSensor`, `SyncManager`, `LocalStore`, `Syncable`).
+Прототип `lab11/prototype/` оснащено набором автоматизованих тестів у файлах [tests/uc.test.mjs](../lab11/prototype/tests/uc.test.mjs) (12 сценаріїв) та [tests/lab10.test.mjs](../lab11/prototype/tests/lab10.test.mjs) (14 тест-кейсів `ТК-01`–`ТК-14` + 1 тест інваріантів `Result`) на базі вбудованого раннера `node --test` (Node.js `v24.14.0`) [15]. Набір покриває всі 12 варіантів використання (`UC1`–`UC12`), усі 10 станів `SessionStatus` (`Draft`..`Cancelled`, включно зі складеним `InProgress`), альтернативний потік відхилення виміру до межі `attempts = 3`, перевірку інваріантів (`fullTime > 0`, унікальність `is_best`), блокування завершеної сесії, механізм підписок `SyncManager.subscribe()` і відповідність усіх доменних класів (`User`, `Coach`, `Athlete`, `Team`, `Player`, `TrainingSession`, `Result`, `BluetoothSensor`, `SyncManager`, `LocalStore`, `Syncable`).
 
 Результат локального прогону команди `node --test tests/uc.test.mjs tests/lab10.test.mjs`: **27/27 тестів пройдено (`pass 27`, `fail 0`, `skipped 0`)** за 178 мс.
 
@@ -1485,9 +1485,9 @@ for (const r of playerResults) {
 Для відтворюваного збирання та розгортання створено [13, 14]:
 - багатоетапний [Dockerfile](../lab11/prototype/Dockerfile) (етап 1 `node:24-alpine` проганяє `node --test tests/uc.test.mjs tests/lab10.test.mjs`; етап 2 `nginx:1.27-alpine` розгортає статичний прототип із `HEALTHCHECK`);
 - [docker-compose.yml](../lab11/prototype/docker-compose.yml) із двома сервісами відповідно до C4-діаграми контейнерів: `tempo-web` (порт `8080:80`) та `tempo-db` (`postgres:16-alpine` з healthcheck `pg_isready`, томом `tempo_pgdata` і змінною середовища `${TEMPO_DB_PASSWORD}` без захардкодженого пароля);
-- конвеєр [.gitlab-ci.yml](../.gitlab-ci.yml) з етапами `build` (завдання `build` — синтаксична перевірка `node --check`), `test` (завдання `test` із генерацією звітів `reports/junit.xml` та `reports/cobertura-coverage.xml`) і `deploy` (завдання `pages` для публікації на GitLab Pages із гілки `main`), а також робочий процес [.github/workflows/ci.yml](../.github/workflows/ci.yml) для дзеркала GitHub (`RuslanTsri/MAPZ`).
+- кореневий конвеєр [.gitlab-ci.yml](../.gitlab-ci.yml) для Java 21 / Spring Boot: етап `build` (завдання `build` — `mvn compile`), етап `test` (завдання `test` — `mvn verify` з JUnit 5 і JaCoCo) та етап `deploy` (завдання `deploy_review` — `docker compose up` і димовий тест); окремий Node-конвеєр прототипу [lab11/.gitlab-ci.yml](../lab11/.gitlab-ci.yml) із `node --check`, `node --test tests/uc.test.mjs tests/lab10.test.mjs` і `pages` (його можна підключити через `ci_config_path`; у поточному проєкті GitLab використовує кореневий Java-конфіг), а також робочий процес [.github/workflows/ci.yml](../.github/workflows/ci.yml) для дзеркала GitHub (`RuslanTsri/MAPZ`).
 
-Статус останнього зеленого конвеєра GitLab: **успішно виконано (`success`)** — № конвеєра: **`#3200772434`** (`https://gitlab.com/ipz234_tsri/mapz/-/pipelines/3200772434`), хеш коміту: **`1db7cb2`** (`1db7cb21acfc013e7d5394de6baa980194670144`). Локальну й CI-працездатність тестів у середовищі `Node.js` підтверджено повністю (27/27).
+Статус останнього зеленого конвеєра GitLab: **успішно виконано (`success`)** — № конвеєра: **`#3200985436`** (`https://gitlab.com/ipz234_tsri/mapz/-/pipelines/3200985436`), хеш коміту: **`97e0942`** (`97e09421307c1c037673e2b4482fb0fc380a11cf`). Локальну й CI-працездатність тестів у середовищі `Node.js` підтверджено повністю (27/27).
 
 ### 4.5. Наскрізна простежуваність «вимога → модель → специфікація → код → тест → конвеєр»
 
@@ -1511,7 +1511,7 @@ for (const r of playerResults) {
 | UC10 «Export Analytics» | `UC10 .> UC9 <<extend>>` | — | `exportAnalytics()` CSV/JSON (`store.js`) | `UC9 + UC10` | `test` |
 | UC11 «Offline Sync» | `SyncManager`, `LocalStore`, `PendingSync`, `T11`/`T12`, `lab06_sequence_b` | `onSyncTimeout`, `onConnectionRestored` (Alloy) | `SyncManager`, `LocalStore` (`syncManager.js`), `SessionStatus.PENDING_SYNC` (`domain.js`) | `ТК-02`, `UC11` + `SyncManager.subscribe()` | `test` |
 | UC12 «OTA Updates» | `ExpoUpdates`, `opt` у `lab06_sequence_b` | — | `checkOtaUpdates()`, `applyOtaUpdate()` (`store.js`) | `UC12: OTA Expo Updates` | `test` |
-| Розгортання Docker | `lab03_deployment.puml`, C4 `Containers` | — | `Dockerfile`, `docker-compose.yml` (`lab11/prototype/`) | `build` (syntax check) | `pages` |
+| Розгортання Docker | `lab03_deployment.puml`, C4 `Containers` | — | `Dockerfile`, `docker-compose.yml` (`lab11/prototype/`) | димовий тест `/health` | `deploy_review` |
 
 ### 4.6. Циклічне проєктування: зміни моделей за результатами реалізації
 
@@ -1564,8 +1564,9 @@ for (const r of playerResults) {
 
 ## Додаток А. Перелік файлів репозиторію
 
-- **Основний репозиторій:** https://github.com/RuslanTsri/MAPZ (та дзеркало на `git.ztu.edu.ua`)
-- **Гілка:** `main` · **Прототип та тести:** `lab11/prototype/` (11/11 тестів `node --test` пройдено)
+- **Основний репозиторій:** https://github.com/RuslanTsri/MAPZ (та GitLab `https://gitlab.com/ipz234_tsri/mapz`)
+- **Гілка:** `main` · **Прототип та тести:** `lab11/prototype/` (27/27 тестів `node --test` пройдено)
+- **Відеозахист:** https://youtu.be/dZH62ENx3BY
 
 | Шлях у репозиторії | Призначення |
 |---|---|

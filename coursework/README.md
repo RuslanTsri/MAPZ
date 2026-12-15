@@ -2,6 +2,7 @@
 
 **Студент:** Цимбалюк Руслан Іванович · **Група:** ІПЗ-23-4  
 **Керівник:** Власенко О. В.  
+**Відеозахист:** https://youtu.be/dZH62ENx3BY  
 **Предметна область:** **Tempo Metrics** — система спортивних тестувань (`STM32BLE`), офлайн-синхронізації (`SyncManager`) та аналітики для Innovation HUB Житомирської політехніки та ФК «Полісся».
 
 ## Структура каталогу
@@ -31,6 +32,6 @@ pandoc coursework_report.md -o build/coursework_report.docx --lua-filter=diagram
 ## Перевірка автотестів прототипу
 ```powershell
 cd ../lab11/prototype
-node --test tests/uc.test.mjs
+node --test tests/uc.test.mjs tests/lab10.test.mjs
 ```
-Очікуваний результат: `11/11` пройдено (`fail 0`).
+Очікуваний результат: `27/27` пройдено (`fail 0`).

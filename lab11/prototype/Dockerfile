@@ -5,7 +5,7 @@ COPY package.json ./
 COPY src ./src
 COPY tests ./tests
 COPY samples ./samples
-RUN node --test tests/uc.test.mjs
+RUN node --test tests/uc.test.mjs tests/lab10.test.mjs
 
 # Stage 2: Serve static Tempo Metrics prototype with Nginx
 FROM nginx:1.27-alpine AS runtime

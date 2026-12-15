@@ -47,11 +47,11 @@ export class TempoMetricsApp {
     return this.state;
   }
 
-  // UC1: ???? ????? Email (?????? / ?????????)
-  loginWithEmail(email, role = '??????') {
+  // UC1: Вхід через Email (Тренер / Спортсмен)
+  loginWithEmail(email, role = 'Тренер') {
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      throw new Error('??????? ????????? email');
+      throw new Error('Вкажіть коректну адресу електронної пошти (email)');
     }
     let user = this.state.users.find((u) => u.email.toLowerCase() === cleanEmail);
     if (!user) {
@@ -59,7 +59,7 @@ export class TempoMetricsApp {
         id: `u-${Date.now()}`,
         email: cleanEmail,
         name: cleanEmail.split('@')[0],
-        role: role === '?????????' ? '?????????' : '??????'
+        role: role === 'Спортсмен' ? 'Спортсмен' : 'Тренер'
       };
       this.state.users.push(user);
       this._saveState();
@@ -73,14 +73,14 @@ export class TempoMetricsApp {
     this.currentUser = null;
   }
 
-  // UC2: ????????? ????????? (CRUD)
+  // UC2: Керування командами (CRUD)
   createTeam({ name, category }) {
     const cleanName = String(name || '').trim();
-    if (!cleanName) throw new Error('????? ??????? ???????????');
+    if (!cleanName) throw new Error('Назва команди обовʼязкова');
     const team = {
       id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: cleanName,
-      category: String(category || '???????? ?????????').trim(),
+      category: String(category || 'Загальна підготовка').trim(),
       coachEmail: this.currentUser?.email || 'coach@polissya.ztu.edu.ua'
     };
     this.state.teams.push(team);
@@ -91,7 +91,7 @@ export class TempoMetricsApp {
 
   updateTeam(teamId, { name, category }) {
     const team = this.state.teams.find((t) => t.id === teamId);
-    if (!team) throw new Error('??????? ?? ????????');
+    if (!team) throw new Error('Команду не знайдено');
     if (name !== undefined && String(name).trim()) team.name = String(name).trim();
     if (category !== undefined) team.category = String(category).trim();
     this._saveState();
@@ -101,7 +101,7 @@ export class TempoMetricsApp {
 
   deleteTeam(teamId) {
     const idx = this.state.teams.findIndex((t) => t.id === teamId);
-    if (idx === -1) throw new Error('??????? ?? ????????');
+    if (idx === -1) throw new Error('Команду не знайдено');
     this.state.teams.splice(idx, 1);
     this.state.players = this.state.players.filter((p) => p.teamId !== teamId);
     this._saveState();
@@ -109,7 +109,7 @@ export class TempoMetricsApp {
     return true;
   }
 
-  // UC3, UC4, UC5: ?????? ??????? ? CSV ?? XLSX
+  // UC3, UC4, UC5: Імпорт гравців із CSV та XLSX
   previewImportCsv(csvText) {
     return validatePlayerImportRows(parseCsvRows(csvText));
   }
@@ -121,7 +121,7 @@ export class TempoMetricsApp {
 
   commitImportedPlayers(teamId, validRows) {
     const team = this.state.teams.find((t) => t.id === teamId);
-    if (!team) throw new Error('??????? ??????? ??? ???????');
+    if (!team) throw new Error('Оберіть існуючу команду для імпорту');
     const added = [];
     for (const row of validRows) {
       const player = {
@@ -139,20 +139,20 @@ export class TempoMetricsApp {
     return added;
   }
 
-  // UC6: ????????? ???????????? ?????
+  // UC6: Створення тренувальної сесії
   createSession({ teamId, title, testType, date }) {
     const team = this.state.teams.find((t) => t.id === teamId);
-    if (!team) throw new Error('??????? ?? ????????');
+    if (!team) throw new Error('Команду не знайдено');
     const cleanTitle = String(title || '').trim();
-    if (!cleanTitle) throw new Error('????? ????? ???????????');
+    if (!cleanTitle) throw new Error('Назва сесії обовʼязкова');
 
     const session = {
       id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       teamId,
       title: cleanTitle,
-      testType: String(testType || '?????? 30? (4 ?????)').trim(),
+      testType: String(testType || 'Спринт 30м (4 гейти)').trim(),
       date: date || new Date().toISOString().slice(0, 10),
-      status: SessionStatus.SCHEDULED, // Lab05: Draft->???????????? (createSession)
+      status: SessionStatus.SCHEDULED, // Lab05: Draft->Вимірювання (createSession)
       attempts: 0
     };
     this.state.sessions.push(session);
@@ -161,12 +161,12 @@ export class TempoMetricsApp {
     return session;
   }
 
-  // UC7 & UC8: ????????? Bluetooth-??????? + ?????????????/?????????? ??????????
+  // UC7 & UC8: Симуляція Bluetooth-сенсора часу + підтвердження/відхилення результату
   simulateBluetoothMeasurement({ sessionId, playerId, customFullTime } = {}) {
     const session = this.state.sessions.find((s) => s.id === sessionId);
-    if (!session) throw new Error('????? ?? ????????');
+    if (!session) throw new Error('Сесію не знайдено');
     const player = this.state.players.find((p) => p.id === playerId);
-    if (!player) throw new Error('?????????? ?? ????????');
+    if (!player) throw new Error('Спортсмена не знайдено');
     if (session.status === SessionStatus.COMPLETED || session.status === SessionStatus.CANCELLED) {
       throw new Error('Сесія не активна для вимірювання');
     }
@@ -177,7 +177,7 @@ export class TempoMetricsApp {
         : (3.85 + Math.random() * 0.65).toFixed(2)
     );
     if (!Number.isFinite(fullTime) || fullTime <= 0) {
-      throw new DomainInvariantError('??? ?????? ??? ???? ????????? (fullTime > 0)');
+      throw new DomainInvariantError('Час вимірювання має бути додатнім (fullTime > 0)');
     }
     const gates = [
       Number((fullTime * 0.28).toFixed(2)),
@@ -199,11 +199,11 @@ export class TempoMetricsApp {
 
   confirmPendingMeasurement() {
     if (!this.pendingMeasurement) {
-      throw new Error('????? ????????? ?????? ??? ?????????????');
+      throw new Error('Немає активного вимірювання для підтвердження');
     }
     const { sessionId, playerId, fullTime, gates } = this.pendingMeasurement;
     const session = this.state.sessions.find((s) => s.id === sessionId);
-    if (!session) throw new Error('????? ?? ????????');
+    if (!session) throw new Error('Сесію не знайдено');
 
     const candidate = new ResultEntity({
       id: `r-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
@@ -265,7 +265,7 @@ export class TempoMetricsApp {
     }
   }
 
-  // UC9: ???????? ?? ???????? ????????
+  // UC9: Командні та загальні рейтинги
   getRankings({ teamId = 'ALL' } = {}) {
     const players = teamId === 'ALL'
       ? this.state.players
@@ -281,7 +281,7 @@ export class TempoMetricsApp {
         playerId: player.id,
         fullName: player.fullName,
         number: player.number,
-        teamName: team ? team.name : '?',
+        teamName: team ? team.name : '—',
         bestTime: best.fullTime,
         gates: best.gates,
         attemptsCount: pResults.length,
@@ -292,11 +292,11 @@ export class TempoMetricsApp {
     return rows.map((r, i) => ({ rank: i + 1, ...r }));
   }
 
-  // UC10: ??????? ????????? ??? ???????????? ?????
+  // UC10: Експорт аналітики для тренерського штабу
   exportAnalytics({ teamId = 'ALL', format = 'csv' } = {}) {
     const rankings = this.getRankings({ teamId });
     if (rankings.length === 0) {
-      throw new Error('??? ??????? ??????? ????? ??????????? ??? ????????');
+      throw new Error('Для обраного фільтра немає результатів для експорту');
     }
     const hasUnsynced = this.sync.queue.length > 0;
     this.sync.enqueue('GET', '/api/analytics/export', { teamId, format });
@@ -322,7 +322,7 @@ export class TempoMetricsApp {
     };
   }
 
-  // UC11: ????????????? ????? SyncManager
+  // UC11: Синхронізація черги SyncManager
   syncWithServer() {
     const res = this.sync.flush((item) => {
       if (item.entityRef?.type === 'result') {
@@ -334,7 +334,7 @@ export class TempoMetricsApp {
     return res;
   }
 
-  // UC12: ????????? OTA-???????? Expo Updates
+  // UC12: Перевірка OTA-оновлень Expo Updates
   checkOtaUpdates() {
     const nextVersion = this.state.ota.currentVersion === '1.2.0' ? '1.2.1' : '1.2.0';
     this.state.ota.lastCheckedAt = new Date().toISOString();
