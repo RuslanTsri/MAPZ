@@ -1,6 +1,7 @@
 import { createSeedData } from './seed.js';
 import { parseCsvRows, parseXlsxRows, validatePlayerImportRows } from './importers.js';
 import { MemoryStorageAdapter, SyncManager } from './syncManager.js';
+import { ResultEntity, SessionStatus, SyncStatus, DomainInvariantError } from './domain.js';
 
 export const BLE_CONFIG = {
   SERVICE_UUID: '55535343-fe7d-4ae5-8fa9-9fafd205e455',
@@ -46,11 +47,11 @@ export class TempoMetricsApp {
     return this.state;
   }
 
-  // UC1: Вхід через Email (Тренер / Спортсмен)
-  loginWithEmail(email, role = 'Тренер') {
+  // UC1: ???? ????? Email (?????? / ?????????)
+  loginWithEmail(email, role = '??????') {
     const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      throw new Error('Вкажіть коректну адресу електронної пошти');
+      throw new Error('??????? ????????? email');
     }
     let user = this.state.users.find((u) => u.email.toLowerCase() === cleanEmail);
     if (!user) {
@@ -58,7 +59,7 @@ export class TempoMetricsApp {
         id: `u-${Date.now()}`,
         email: cleanEmail,
         name: cleanEmail.split('@')[0],
-        role: role === 'Спортсмен' ? 'Спортсмен' : 'Тренер'
+        role: role === '?????????' ? '?????????' : '??????'
       };
       this.state.users.push(user);
       this._saveState();
@@ -72,14 +73,14 @@ export class TempoMetricsApp {
     this.currentUser = null;
   }
 
-  // UC2: Керування командами (CRUD)
+  // UC2: ????????? ????????? (CRUD)
   createTeam({ name, category }) {
     const cleanName = String(name || '').trim();
-    if (!cleanName) throw new Error('Назва команди обовʼязкова');
+    if (!cleanName) throw new Error('????? ??????? ???????????');
     const team = {
       id: `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       name: cleanName,
-      category: String(category || 'Загальна підготовка').trim(),
+      category: String(category || '???????? ?????????').trim(),
       coachEmail: this.currentUser?.email || 'coach@polissya.ztu.edu.ua'
     };
     this.state.teams.push(team);
@@ -90,7 +91,7 @@ export class TempoMetricsApp {
 
   updateTeam(teamId, { name, category }) {
     const team = this.state.teams.find((t) => t.id === teamId);
-    if (!team) throw new Error('Команду не знайдено');
+    if (!team) throw new Error('??????? ?? ????????');
     if (name !== undefined && String(name).trim()) team.name = String(name).trim();
     if (category !== undefined) team.category = String(category).trim();
     this._saveState();
@@ -100,7 +101,7 @@ export class TempoMetricsApp {
 
   deleteTeam(teamId) {
     const idx = this.state.teams.findIndex((t) => t.id === teamId);
-    if (idx === -1) throw new Error('Команду не знайдено');
+    if (idx === -1) throw new Error('??????? ?? ????????');
     this.state.teams.splice(idx, 1);
     this.state.players = this.state.players.filter((p) => p.teamId !== teamId);
     this._saveState();
@@ -108,7 +109,7 @@ export class TempoMetricsApp {
     return true;
   }
 
-  // UC3, UC4, UC5: Імпорт гравців із CSV та XLSX
+  // UC3, UC4, UC5: ?????? ??????? ? CSV ?? XLSX
   previewImportCsv(csvText) {
     return validatePlayerImportRows(parseCsvRows(csvText));
   }
@@ -120,7 +121,7 @@ export class TempoMetricsApp {
 
   commitImportedPlayers(teamId, validRows) {
     const team = this.state.teams.find((t) => t.id === teamId);
-    if (!team) throw new Error('Оберіть існуючу команду для імпорту');
+    if (!team) throw new Error('??????? ??????? ??? ???????');
     const added = [];
     for (const row of validRows) {
       const player = {
@@ -138,20 +139,20 @@ export class TempoMetricsApp {
     return added;
   }
 
-  // UC6: Створення тренувальної сесії
+  // UC6: ????????? ???????????? ?????
   createSession({ teamId, title, testType, date }) {
     const team = this.state.teams.find((t) => t.id === teamId);
-    if (!team) throw new Error('Команду не знайдено');
+    if (!team) throw new Error('??????? ?? ????????');
     const cleanTitle = String(title || '').trim();
-    if (!cleanTitle) throw new Error('Назва сесії обовʼязкова');
+    if (!cleanTitle) throw new Error('????? ????? ???????????');
 
     const session = {
       id: `s-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       teamId,
       title: cleanTitle,
-      testType: String(testType || 'Спринт 30м (4 гейти)').trim(),
+      testType: String(testType || '?????? 30? (4 ?????)').trim(),
       date: date || new Date().toISOString().slice(0, 10),
-      status: 'Вимірювання',
+      status: SessionStatus.SCHEDULED, // Lab05: Draft->???????????? (createSession)
       attempts: 0
     };
     this.state.sessions.push(session);
@@ -160,14 +161,14 @@ export class TempoMetricsApp {
     return session;
   }
 
-  // UC7 & UC8: Симуляція Bluetooth-сенсора часу + підтвердження/відхилення результату
+  // UC7 & UC8: ????????? Bluetooth-??????? + ?????????????/?????????? ??????????
   simulateBluetoothMeasurement({ sessionId, playerId, customFullTime } = {}) {
     const session = this.state.sessions.find((s) => s.id === sessionId);
-    if (!session) throw new Error('Сесію не знайдено');
+    if (!session) throw new Error('????? ?? ????????');
     const player = this.state.players.find((p) => p.id === playerId);
-    if (!player) throw new Error('Спортсмена не знайдено');
-    if (session.status === 'Завершена' || session.status === 'Скасована') {
-      throw new Error('Сесію вже завершено або скасовано');
+    if (!player) throw new Error('?????????? ?? ????????');
+    if (session.status === SessionStatus.COMPLETED || session.status === SessionStatus.CANCELLED) {
+      throw new Error('Сесія не активна для вимірювання');
     }
 
     const fullTime = Number(
@@ -176,7 +177,7 @@ export class TempoMetricsApp {
         : (3.85 + Math.random() * 0.65).toFixed(2)
     );
     if (!Number.isFinite(fullTime) || fullTime <= 0) {
-      throw new Error('Час вимірювання має бути додатнім (fullTime > 0)');
+      throw new DomainInvariantError('??? ?????? ??? ???? ????????? (fullTime > 0)');
     }
     const gates = [
       Number((fullTime * 0.28).toFixed(2)),
@@ -198,21 +199,31 @@ export class TempoMetricsApp {
 
   confirmPendingMeasurement() {
     if (!this.pendingMeasurement) {
-      throw new Error('Немає активного вимірювання для підтвердження');
+      throw new Error('????? ????????? ?????? ??? ?????????????');
     }
     const { sessionId, playerId, fullTime, gates } = this.pendingMeasurement;
     const session = this.state.sessions.find((s) => s.id === sessionId);
-    if (!session) throw new Error('Сесію не знайдено');
+    if (!session) throw new Error('????? ?? ????????');
 
-    const result = {
+    const candidate = new ResultEntity({
       id: `r-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
       sessionId,
       playerId,
       fullTime,
       gates,
-      is_best: false,
-      synced: false,
+      isBest: false,
+      syncStatus: SyncStatus.LOCAL_ONLY,
       createdAt: new Date().toISOString()
+    });
+    const result = {
+      id: candidate.id,
+      sessionId: candidate.sessionId,
+      playerId: candidate.playerId,
+      fullTime: candidate.fullTime,
+      gates: candidate.gates,
+      is_best: candidate.isBest,
+      synced: false,
+      createdAt: candidate.createdAt
     };
     this.state.results.push(result);
     this._recalculateIsBest(playerId);
@@ -231,7 +242,7 @@ export class TempoMetricsApp {
     if (session) {
       session.attempts = (session.attempts || 0) + 1;
       if (session.attempts >= 3) {
-        session.status = 'Призупинена';
+        session.status = SessionStatus.CANCELLED;
       }
       this._saveState();
     }
@@ -254,7 +265,7 @@ export class TempoMetricsApp {
     }
   }
 
-  // UC9: Командні та загальні рейтинги
+  // UC9: ???????? ?? ???????? ????????
   getRankings({ teamId = 'ALL' } = {}) {
     const players = teamId === 'ALL'
       ? this.state.players
@@ -270,7 +281,7 @@ export class TempoMetricsApp {
         playerId: player.id,
         fullName: player.fullName,
         number: player.number,
-        teamName: team ? team.name : '—',
+        teamName: team ? team.name : '?',
         bestTime: best.fullTime,
         gates: best.gates,
         attemptsCount: pResults.length,
@@ -281,11 +292,11 @@ export class TempoMetricsApp {
     return rows.map((r, i) => ({ rank: i + 1, ...r }));
   }
 
-  // UC10: Експорт аналітики для тренерського штабу
+  // UC10: ??????? ????????? ??? ???????????? ?????
   exportAnalytics({ teamId = 'ALL', format = 'csv' } = {}) {
     const rankings = this.getRankings({ teamId });
     if (rankings.length === 0) {
-      throw new Error('Для обраного фільтра немає результатів для експорту');
+      throw new Error('??? ??????? ??????? ????? ??????????? ??? ????????');
     }
     const hasUnsynced = this.sync.queue.length > 0;
     this.sync.enqueue('GET', '/api/analytics/export', { teamId, format });
@@ -311,7 +322,7 @@ export class TempoMetricsApp {
     };
   }
 
-  // UC11: Синхронізація черги SyncManager
+  // UC11: ????????????? ????? SyncManager
   syncWithServer() {
     const res = this.sync.flush((item) => {
       if (item.entityRef?.type === 'result') {
@@ -323,7 +334,7 @@ export class TempoMetricsApp {
     return res;
   }
 
-  // UC12: Перевірка OTA-оновлень Expo Updates
+  // UC12: ????????? OTA-???????? Expo Updates
   checkOtaUpdates() {
     const nextVersion = this.state.ota.currentVersion === '1.2.0' ? '1.2.1' : '1.2.0';
     this.state.ota.lastCheckedAt = new Date().toISOString();

@@ -17,6 +17,53 @@ export class MemoryStorageAdapter {
   }
 }
 
+export class LocalStore {
+  constructor({ storage, storageKey = 'tempo_metrics_db_v1', queueKey = 'tempo_metrics_sync_queue_v1' } = {}) {
+    this.storage = storage || new MemoryStorageAdapter();
+    this.storageKey = storageKey;
+    this.queueKey = queueKey;
+  }
+
+  _readDb() {
+    try {
+      const raw = this.storage.getItem(this.storageKey);
+      return raw ? JSON.parse(raw) : { sessions: [], players: [], results: [] };
+    } catch {
+      return { sessions: [], players: [], results: [] };
+    }
+  }
+
+  getSession(sessionId) {
+    return this._readDb().sessions.find((s) => s.id === sessionId) || null;
+  }
+
+  getPlayer(playerId) {
+    return this._readDb().players.find((p) => p.id === playerId) || null;
+  }
+
+  saveResult(result) {
+    const db = this._readDb();
+    db.results.push(result);
+    this.storage.setItem(this.storageKey, JSON.stringify(db));
+  }
+
+  getQueue() {
+    try {
+      const raw = this.storage.getItem(this.queueKey);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  markSynced(ids = []) {
+    const idSet = new Set(ids);
+    const db = this._readDb();
+    db.results = db.results.map((r) => (idSet.has(r.id) ? { ...r, syncStatus: 'SYNCED' } : r));
+    this.storage.setItem(this.storageKey, JSON.stringify(db));
+  }
+}
+
 export class SyncManager {
   constructor({ storage, online = true } = {}) {
     this.storage = storage || new MemoryStorageAdapter();

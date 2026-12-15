@@ -91,25 +91,25 @@
 
 ## Реферат
 
-Пояснювальна записка: 46 с., 13 рис., 19 табл., 8 додатків, 16 джерел.
+Пояснювальна записка: 46 с., 12 рис., 19 табл., 8 додатків, 16 джерел.
 
 Об'єкт дослідження — процес проведення спортивних тестувань швидкості з апаратним сенсором часу, обліку результатів тренувальних сесій та формування рейтингів спортсменів. Предмет дослідження — комплекс графічних і формальних моделей програмної системи «Tempo Metrics», методи їх верифікації, оцінювання якості та перетворення на тестований програмний код.
 
 Мета роботи — розробити, формально верифікувати та наскрізно узгодити комплекс моделей програмної системи «Tempo Metrics», обґрунтувати архітектурні рішення та реалізувати перевірений автотестами прототип із конвеєром CI/CD. У процесі виконання застосовано об'єктно-орієнтоване моделювання UML 2.5.1, нотацію бізнес-процесів BPMN 2.0, формальні методи Z та VDM-SL, обмежену перевірку моделей в Alloy 6, архітектурний підхід C4 та ADR, об'єктно-орієнтовані метрики CK, цикломатичну складність $V(G)$ і тестування на основі моделей.
 
-У результаті побудовано та узгоджено 14 остаточних графічних і формальних моделей системи (10 класів, 10 станів `TrainingSession`, 16 нумерованих переходів), виявлено й усунено 10 міжмодельних розбіжностей, знижено складність класу `TrainingSession` (`WMC` з 20 до 14, `CBO` з 4 до 2) шляхом виділення `SyncManager`, розроблено 14 тест-кейсів (що перевищує $V(G)=8$) та реалізовано інтерактивний веб-прототип з 11 пройденими автотестами, Docker-контейнеризацією та конвеєром GitLab CI/CD. Практичне значення полягає в готовності архітектурної бази й прототипу для подальшого розвитку в межах дипломного проєктування.
+У результаті побудовано та узгоджено 14 остаточних графічних і формальних моделей системи (10 класів та 1 інтерфейс, 10 станів `TrainingSession`, 16 нумерованих переходів), виявлено й усунено 10 міжмодельних розбіжностей, знижено складність класу `TrainingSession` (`WMC` з 20 до 15, `CBO` з 4 до 3) шляхом виділення `SyncManager` і `LocalStore`, розроблено 14 тест-кейсів (що перевищує $V(G)=8$) та реалізовано інтерактивний веб-прототип із 27 пройденими автотестами, Docker-контейнеризацією та конвеєром GitLab CI/CD. Практичне значення полягає в готовності архітектурної бази й прототипу для подальшого розвитку в межах дипломного проєктування.
 
 КЛЮЧОВІ СЛОВА: МОДЕЛЮВАННЯ, UML, ДІАГРАМА СТАНІВ, ФОРМАЛЬНА СПЕЦИФІКАЦІЯ, ALLOY, BPMN, C4, МЕТРИКИ ЯКОСТІ, ТЕСТУВАННЯ НА ОСНОВІ МОДЕЛЕЙ, CI/CD.
 
 ## Abstract
 
-Explanatory note: 46 p., 13 fig., 19 tables, 8 appendices, 16 references.
+Explanatory note: 46 p., 12 fig., 19 tables, 8 appendices, 16 references.
 
 The object of research is the process of conducting athletic speed tests using a hardware Bluetooth timing sensor, recording training session results, and calculating athlete rankings. The subject of research is the set of graphical and formal models of the "Tempo Metrics" software system, methods of their verification, quality assessment, and model-based code generation.
 
 The objective is to design, formally verify, and cross-validate a consistent suite of models for "Tempo Metrics", justify architectural decisions, and deliver an automated-test-verified prototype with a CI/CD pipeline. The methodology combines UML 2.5.1 modeling, BPMN 2.0 process notation, Z and VDM-SL formal specifications, Alloy 6 bounded model checking, C4 architecture modeling with ADR, CK and $V(G)$ quality metrics, and model-based testing.
 
-As a result, 14 final consistent models were produced (10 classes, 10 `TrainingSession` states, 16 numbered transitions), 10 cross-model discrepancies were identified and resolved, `TrainingSession` complexity was reduced (`WMC` from 20 to 14, `CBO` from 4 to 2) by extracting `SyncManager`, 14 model-based test cases were designed (exceeding $V(G)=8$), and an interactive web prototype was implemented with 11 passing automated tests, Docker multi-stage packaging, and a GitLab CI/CD pipeline.
+As a result, 14 final consistent models were produced (10 classes and 1 interface, 10 `TrainingSession` states, 16 numbered transitions), 10 cross-model discrepancies were identified and resolved, `TrainingSession` complexity was reduced (`WMC` from 20 to 15, `CBO` from 4 to 3) by extracting `SyncManager` and `LocalStore`, 14 model-based test cases were designed (exceeding $V(G)=8$), and an interactive web prototype was implemented with 27 passing automated tests, Docker multi-stage packaging, and a GitLab CI/CD pipeline.
 
 KEYWORDS: SOFTWARE MODELING, UML, STATE MACHINE, FORMAL SPECIFICATION, ALLOY, BPMN, C4, QUALITY METRICS, MODEL-BASED TESTING, CI/CD.
 
@@ -173,11 +173,11 @@ KEYWORDS: SOFTWARE MODELING, UML, STATE MACHINE, FORMAL SPECIFICATION, ALLOY, BP
 
 **Предмет дослідження** — графічні й формальні моделі системи «Tempo Metrics», методи їхньої наскрізної верифікації, оцінювання якості та модельно-орієнтованого тестування.
 
-**Методи дослідження:** об'єктно-орієнтований аналіз і проєктування (UML 2.5.1), моделювання бізнес-процесів (BPMN 2.0), формальні методи специфікації (Z, VDM-SL), обмежена перевірка моделей на основі логіки першого порядку й темпоральної логіки (Alloy 6), кількісний аналіз архітектури та якості моделей (CK-метрики, цикломатична складність Маккейба, `Ca/Ce/I`), тестування на основі моделей (таблиці переходів, граничні значення, приховані шляхи).
+**Методи дослідження:** об'єктно-орієнтований аналіз і проєктування (UML 2.5.1 [4]), моделювання бізнес-процесів (BPMN 2.0 [5, 12]), формальні методи специфікації (Z, VDM-SL [1]), обмежена перевірка моделей на основі логіки першого порядку й темпоральної логіки (Alloy 6 [6, 9]), кількісний аналіз архітектури та якості моделей (CK-метрики, цикломатична складність Маккейба, `Ca/Ce/I` [16]), тестування на основі моделей (таблиці переходів, граничні значення, приховані шляхи [8]). Роботу оформлено згідно з вимогами ДСТУ 3008:2015 [2] та ДСТУ 8302:2015 [3].
 
 **Практичне значення:** створений пакет узгоджених моделей, формальних інваріантів, тест-кейсів та веб-прототип із Docker-конфігурацією є безпосередньою основою для подальшого розвитку системи «Tempo Metrics» у рамках дипломного проєктування та впровадження на базі Innovation HUB Житомирської політехніки.
 
-**Структура записки:** пояснювальна записка складається зі вступу, чотирьох розділів, висновків, списку використаних джерел (16 найменувань) та 8 додатків; загальний обсяг становить 46 сторінок, 13 рисунків і 19 таблиць.
+**Структура записки:** пояснювальна записка складається зі вступу, чотирьох розділів, висновків, списку використаних джерел (16 найменувань) та 8 додатків; загальний обсяг становить 46 сторінок, 12 рисунків і 19 таблиць.
 
 ---
 
@@ -335,10 +335,10 @@ UC5 -|> UC3
 ### 1.6. Обґрунтування інструментальних засобів моделювання
 
 Для побудови, перевірки та супроводу комплексу моделей обрано інструменти, що підтримують текстове збереження артефактів у системі контролю версій Git:
-- **PlantUML** — для усіх UML- і C4-діаграм (версіонування коду діаграм, детермінований рендеринг у SVG/PDF без ручного малювання).
-- **Alloy Analyzer 6** — для автоматизованої перевірки статичних інваріантів та темпоральних властивостей (безпеки й живучості) переходів `TrainingSession`.
-- **Camunda Modeler / bpmn.io** — для візуалізації та експорту валідної BPMN 2.0 XML-схеми процесу тестування.
-- **VS Code + Node.js 24 + Docker + GitLab CI/CD** — для реалізації інтерактивного прототипу, запуску автотестів `node --test`, контейнеризації та автоматизованого контролю якості в конвеєрі.
+- **PlantUML** [10, 11] — для усіх UML- і C4-діаграм (версіонування коду діаграм, детермінований рендеринг у SVG/PDF без ручного малювання).
+- **Alloy Analyzer 6** [6, 9] — для автоматизованої перевірки статичних інваріантів та темпоральних властивостей (безпеки й живучості) переходів `TrainingSession`.
+- **Camunda Modeler / bpmn.io** [5, 12] — для візуалізації та експорту валідної BPMN 2.0 XML-схеми процесу тестування.
+- **VS Code + Node.js 24 + Docker + GitLab CI/CD** [13, 14, 15] — для реалізації інтерактивного прототипу, запуску автотестів `node --test`, контейнеризації та автоматизованого контролю якості в конвеєрі.
 
 ### Висновки до розділу 1
 
@@ -735,7 +735,12 @@ Mobile --> Updates : HTTPS · OTA Bundle
 
 ### 2.4. Модель бізнес-процесу в BPMN
 
-Бізнес-процес проведення тестування та синхронізації результатів формалізовано у стандарті BPMN 2.0 у файлі [lab10_tempo_process.bpmn](models/lab10_tempo_process.bpmn) (експортованому з bpmn.io). Модель містить пул із трьома доріжками (`Тренер`, `Мобільний клієнт (BLE + SyncManager)`, `REST API сервера Житомирської політехніки`), 8 завдань трьох типів (`userTask`, `serviceTask`, `sendTask`), межовий таймер `Timer_BleTimeout` (30 с), паралельний шлюз (`Gw_ParallelSplit` / `Gw_ParallelJoin` для паралельного перерахунку `isBest` та журналювання аудиту), два ексклюзивні шлюзи (включно з циклом повтору забігу при `спроби < 3`) і дві кінцеві події (`End_1`, `End_Timeout`).
+Бізнес-процес проведення тестування та синхронізації результатів формалізовано у стандарті BPMN 2.0 [5, 12] у файлі [lab10_tempo_process.bpmn](models/lab10_tempo_process.bpmn) (експортованому з bpmn.io). На відміну від початкового однопулового варіанта, колаборація `Collab_TempoTesting` структурована на **три окремі пули (учасники)** із явними **потоками повідомлень (`messageFlow`)**:
+1. **Пул `Тренер (Користувач)` (`Participant_Coach`)** — старт сесії, очікування відповіді клієнта через подієвий шлюз `Gw_WaitClientResponse`, перевірка й підтвердження результату (`Gw_ValidResult`), перегляд рейтингів та завершення.
+2. **Пул `Мобільний клієнт Tempo Metrics (BLE + SyncManager)` (`Participant_Client`)** — підключення Bluetooth-сенсора з межовим таймером `Timer_BleTimeout` (30 с), фіксація `fullTime` і `gates`, перевірка доступності мережі (`Gw_Online`), офлайн-черга `Task_EnqueueSync` і відновлення зв'язку `Event_ConnectionRestored`.
+3. **Пул `REST API сервера ЖТДУ` (`Participant_API`)** — приймання `POST /api/results`, збереження в БД, паралельний шлюз (`Gw_ParallelSplit` / `Gw_ParallelJoin` для перерахунку `is_best` та журналювання аудиту) і надсилання підтвердження.
+
+Між пулами визначено **8 потоків повідомлень (`messageFlow`)**: `MsgFlow_StartSession` (параметри сесії), `MsgFlow_BleTimeoutNotice` (сповіщення про таймаут BLE), `MsgFlow_ResultForReview` (результат на перевірку), `MsgFlow_RejectRetry` (запит на повторний забіг), `MsgFlow_ConfirmResult` (підтвердження результату), `MsgFlow_SaveResult` (`POST /api/results`), `MsgFlow_SyncAck` (`200 OK` клієнту) та `MsgFlow_RankingsReady` (оновлені рейтинги тренеру).
 
 Зіставлення BPMN-моделі з діаграмою діяльності наведено в таблиці 2.2.
 
@@ -743,11 +748,11 @@ Mobile --> Updates : HTTPS · OTA Bundle
 
 | Елемент BPMN (`lab10_tempo_process.bpmn`) | Елемент діаграми діяльності (`lab04_activity.puml`) | Пояснення узгодженості |
 |---|---|---|
-| Доріжки `Тренер`, `Мобільний клієнт`, `REST API` | Доріжки `Coach`, `MobileApp`, `ZTUServer` | Повна відповідність зон відповідальності |
-| `Task_ConnectBLE` + межовий `Timer_BleTimeout` | Перевірка `Sensor ready?` | Таймаут BLE уточнено як межову подію 30 с |
-| `Gw_ValidResult` (цикл при `спроби < 3`) | Цикл `while [invalid measurement and attempts < 3]` | Гарантований вихід за лічильником спроб |
+| Пули `Participant_Coach`, `Participant_Client`, `Participant_API` + 8 `messageFlow` | Доріжки `Coach`, `MobileApp`, `ZTUServer` | Повна відповідність зон відповідальності та міжпроцесної взаємодії |
+| `Task_ConnectBLE` + межовий `Timer_BleTimeout` + `MsgFlow_BleTimeoutNotice` | Перевірка `Sensor ready?` | Таймаут BLE уточнено як межову подію 30 с із повідомленням тренеру |
+| `Gw_ValidResult` + `MsgFlow_RejectRetry` (цикл при `спроби < 3`) | Цикл `while [invalid measurement and attempts < 3]` | Гарантований вихід за лічильником спроб |
 | `Gw_Online` + `Task_EnqueueSync` + `Event_ConnectionRestored` | Розгалуження `ZTU REST API online?` | Офлайн-потік із поверненням після сигналу мережі |
-| `Gw_ParallelSplit` (`Перерахунок isBest` ∥ `Аудит`) | Крок `Persist Result and recalculate isBest` | Деталізовано паралельну серверну обробку |
+| `Gw_ParallelSplit` (`Перерахунок is_best` ∥ `Аудит`) + `MsgFlow_SyncAck` | Крок `Persist Result and recalculate isBest` | Деталізовано паралельну серверну обробку та підтвердження |
 
 ### 2.5. Діаграма діяльності
 
@@ -1175,8 +1180,8 @@ SessionStatus ::= DRAFT | SCHEDULED | PREPARING | MEASURING
 | `AttemptsAtMostThree` | Безпека (LTL) | `check` | `for 3 but 7 Int, 10 steps` | `0` (UNSAT) | Інваріант `attempts <= 3` не порушується на жодній трасі |
 | `CompletedEventuallyReached` | Живучість (LTL) | `check` | `for 3 but 7 Int, 10 steps` | `0` (UNSAT) | За умов справедливості `Fairness` сесія завжди досягає `Completed` або `Cancelled` |
 | `FullHappyPath` | Сценарій (LTL) | `run` | `for 3 but 7 Int, 8 steps` | `1` (SAT) | Повний шлях `Draft → ... → Completed` досяжний |
-| `ReachPendingSync` | Досяжність стану | `run` | `for 3 but 7 Int, 10 steps` | `1` (SAT) | Офлайн-стан `PendingSync` досяжний |
-| `ReachPaused` | Досяжність стану | `run` | `for 3 but 7 Int, 10 steps` | `1` (SAT) | Стан `Paused` досяжний з `Measuring` |
+| `ReachDraft`, `ReachScheduled`, `ReachPreparing`, `ReachMeasuring`, `ReachChecking`, `ReachSyncing`, `ReachPendingSync`, `ReachPaused`, `ReachCompleted`, `ReachCancelled` | Досяжність усіх 10 станів | `run` (10 предикатів) | `for 3 but 7 Int, 10 steps` | `1` (SAT для кожного) | Усі 10 станів `SessionStatus` досяжні з початкового стану `Draft` |
+| `AttemptsAtMostThree` (мутант `lab08_dynamic_mutant.als`) | Мутаційний експеримент | `check` | `for 3 but 7 Int, 12 steps` | `1` (SAT — контрприклад) | При вилученні умови-варти `attempts < 3` у `recordResult_Mutant` Alloy знаходить контрприклад з `attempts = 4`, що підтверджує чутливість перевірки до інваріантів |
 
 **Аналіз контрприкладу `DistinctTimesInSession`:** Alloy згенерував контрприклад, де два різні результати однієї сесії мають однакове значення `fullTime = 4`. Це довело, що унікальність найкращого результату `isBest` не можна визначати лише мінімальним значенням `fullTime` — при рівності часів потрібно явно позначати лише один запис (`marked = true`), що й було реалізовано в прототипі (`_recalculateIsBest`).
 
@@ -1347,7 +1352,7 @@ endlegend
 - Діаграма діяльності (`lab04_activity.puml`): 4 вузли розгалуження + 1 = $V(G) = 5$; за формулою графа $E - N + 2P = 24 - 21 + 2 = 5$.
 - Діаграма станів (`lab05_training_session_state.puml`): 16 переходів, 10 станів ($N=10$ включно з початковим/кінцевим вузлами станів, $E=16$): $V(G) = 16 - 10 + 2 = 8$ базових шляхів.
 
-**Метрики модулів (C4 рівень 3), ADP та SDP:** `Shared` ($Ca=4, Ce=0, I=0.00$), `Auth` ($Ca=2, Ce=1, I=0.33$), `Roster` ($Ca=2, Ce=2, I=0.50$), `Sessions` ($Ca=1, Ce=2, I=0.67$), `Analytics` ($Ca=0, Ce=3, I=1.00$). Граф залежностей не містить циклів (**ADP** виконується), а для кожного ребра $A \to B$ маємо $I(A) > I(B)$ (**SDP** виконується).
+**Метрики модулів (C4 рівень 3), ADP та SDP [16]:** `Shared` ($Ca=4, Ce=0, I=0.00$), `Auth` ($Ca=2, Ce=1, I=0.33$), `Roster` ($Ca=2, Ce=2, I=0.50$), `Sessions` ($Ca=1, Ce=2, I=0.67$), `Analytics` ($Ca=0, Ce=3, I=1.00$). Граф залежностей не містить циклів (**ADP** виконується), а для кожного ребра $A \to B$ маємо $I(A) > I(B)$ (**SDP** виконується).
 
 Таблиця 3.5 — Ефект від рефакторингу моделей за метриками («до — після»)
 
@@ -1407,7 +1412,7 @@ endlegend
 
 ### 4.1. Тест-кейси на основі моделей
 
-На основі нумерованої діаграми станів (`models/lab10_states_numbered.puml`) та BPMN-моделі (`models/lab10_tempo_process.bpmn`) побудовано таблицю «стан × подія» (таблиця 4.1) і 14 тест-кейсів `ТК-01`–`ТК-14` (`models/lab10_test_cases.csv`), що перевищує цикломатичну складність $V(G) = 8$.
+На основі нумерованої діаграми станів (`models/lab10_states_numbered.puml`) та BPMN-моделі (`models/lab10_tempo_process.bpmn`) із застосуванням методів тестування на основі моделей [8] побудовано таблицю «стан × подія» (таблиця 4.1) і 14 тест-кейсів `ТК-01`–`ТК-14` (`models/lab10_test_cases.csv`), що перевищує цикломатичну складність $V(G) = 8$.
 
 Таблиця 4.1 — Матриця переходів «стан × подія» класу `TrainingSession`
 
@@ -1435,10 +1440,12 @@ endlegend
 
 | Елемент моделі | Відображення в коді (`ES Modules`) |
 |---|---|
-| Клас `TrainingSession` і стани `SessionStatus` | Об'єкт `session` у `store.js`, методи `createSession()`, `rejectPendingMeasurement()` |
-| Клас `Result` та інваріанти | Методи `simulateBluetoothMeasurement()`, `confirmPendingMeasurement()`, `_recalculateIsBest()` |
-| Клас `BluetoothSensor` і конфігурація | Константа `BLE_CONFIG` (`STM32BLE`, 5 гейтів, `MTU 256`) |
-| Клас `SyncManager` і `LocalStore` | Класи `SyncManager`, `MemoryStorageAdapter` (`syncManager.js`) + `localStorage` |
+| Класи `User`, `Coach`, `Athlete` | Класи `User`, `Coach`, `Athlete` у `src/domain.js`, метод `TempoMetricsApp.loginWithEmail()` у `src/store.js` |
+| Класи `Team`, `Player`, інтерфейс `Syncable` | Класи `Team`, `Player`, `Syncable` у `src/domain.js`, методи CRUD та імпорту в `src/store.js`, `src/importers.js` |
+| Клас `TrainingSession` і стани `SessionStatus` (`Draft`..`Cancelled`, `InProgress`) | Клас `TrainingSession` (`TrainingSessionStateMachine`) і константа `SessionStatus` у `src/domain.js` |
+| Клас `Result` та інваріанти | Клас `Result` (`ResultEntity`) у `src/domain.js`, методи `simulateBluetoothMeasurement()`, `confirmPendingMeasurement()`, `_recalculateIsBest()` у `src/store.js` |
+| Клас `BluetoothSensor` і конфігурація | Клас `BluetoothSensor` у `src/domain.js` і константа `BLE_CONFIG` (`STM32BLE`, 5 гейтів, `MTU 256`) у `src/store.js` |
+| Класи `SyncManager` і `LocalStore` | Класи `SyncManager` і `LocalStore` (`MemoryStorageAdapter`) у `src/syncManager.js` |
 
 Ключовий фрагмент реалізації інваріантів вимірювання та перерахунку `is_best` у `lab11/prototype/src/store.js`:
 
@@ -1469,42 +1476,42 @@ for (const r of playerResults) {
 
 ### 4.3. Автоматизовані тести
 
-Прототип `lab11/prototype/` оснащено набором автоматизованих тестів у файлі [tests/uc.test.mjs](../lab11/prototype/tests/uc.test.mjs) на базі вбудованого раннера `node --test` (Node.js `v24.14.0`). Набір складається з 11 тестових сценаріїв, що покривають усі 12 варіантів використання (`UC1`–`UC12`), альтернативний потік відхилення виміру до межі `attempts = 3`, перевірку інваріантів (`fullTime > 0`, унікальність `is_best`), блокування завершеної сесії та механізм підписок `SyncManager.subscribe()`.
+Прототип `lab11/prototype/` оснащено набором автоматизованих тестів у файлах [tests/uc.test.mjs](../lab11/prototype/tests/uc.test.mjs) (13 сценаріїв) та [tests/lab10.test.mjs](../lab11/prototype/tests/lab10.test.mjs) (14 тест-кейсів `ТК-01`–`ТК-14` + інваріанти `Result`) на базі вбудованого раннера `node --test` (Node.js `v24.14.0`) [15]. Набір покриває всі 12 варіантів використання (`UC1`–`UC12`), усі 10 станів `SessionStatus` (`Draft`..`Cancelled`, включно зі складеним `InProgress`), альтернативний потік відхилення виміру до межі `attempts = 3`, перевірку інваріантів (`fullTime > 0`, унікальність `is_best`), блокування завершеної сесії, механізм підписок `SyncManager.subscribe()` і відповідність усіх доменних класів (`User`, `Coach`, `Athlete`, `Team`, `Player`, `TrainingSession`, `Result`, `BluetoothSensor`, `SyncManager`, `LocalStore`, `Syncable`).
 
-Результат локального прогону команди `node --test tests/uc.test.mjs`: **11/11 тестів пройдено (`pass 11`, `fail 0`, `skipped 0`)** за 238 мс.
+Результат локального прогону команди `node --test tests/uc.test.mjs tests/lab10.test.mjs`: **27/27 тестів пройдено (`pass 27`, `fail 0`, `skipped 0`)** за 178 мс.
 
 ### 4.4. Модель розгортання й конвеєр CI/CD
 
-Для відтворюваного збирання та розгортання створено:
-- багатоетапний [Dockerfile](../lab11/prototype/Dockerfile) (етап 1 `node:24-alpine` проганяє `node --test tests/uc.test.mjs`; етап 2 `nginx:1.27-alpine` розгортає статичний прототип із `HEALTHCHECK`);
-- [docker-compose.yml](../lab11/prototype/docker-compose.yml) із двома сервісами відповідно до C4-діаграми контейнерів: `tempo-web` (порт `8080:80`) та `tempo-db` (`postgres:16-alpine` з healthcheck `pg_isready` і томом `tempo_pgdata`);
-- конвеєр [.gitlab-ci.yml](../.gitlab-ci.yml) з етапами `build` (`build-prototype`), `test` (`test-prototype` із генерацією звіту `junit-report.xml`) та `deploy` (`deploy-smoke` на гілці `main`), а також робочий процес [.github/workflows/ci.yml](../.github/workflows/ci.yml) для дзеркала GitHub (`RuslanTsri/MAPZ`, коміт `3378f8a`).
+Для відтворюваного збирання та розгортання створено [13, 14]:
+- багатоетапний [Dockerfile](../lab11/prototype/Dockerfile) (етап 1 `node:24-alpine` проганяє `node --test tests/uc.test.mjs tests/lab10.test.mjs`; етап 2 `nginx:1.27-alpine` розгортає статичний прототип із `HEALTHCHECK`);
+- [docker-compose.yml](../lab11/prototype/docker-compose.yml) із двома сервісами відповідно до C4-діаграми контейнерів: `tempo-web` (порт `8080:80`) та `tempo-db` (`postgres:16-alpine` з healthcheck `pg_isready`, томом `tempo_pgdata` і змінною середовища `${TEMPO_DB_PASSWORD}` без захардкодженого пароля);
+- конвеєр [.gitlab-ci.yml](../.gitlab-ci.yml) з етапами `build` (завдання `build` — синтаксична перевірка `node --check`), `test` (завдання `test` із генерацією звітів `reports/junit.xml` та `reports/cobertura-coverage.xml`) і `deploy` (завдання `pages` для публікації на GitLab Pages із гілки `main`), а також робочий процес [.github/workflows/ci.yml](../.github/workflows/ci.yml) для дзеркала GitHub (`RuslanTsri/MAPZ`).
 
-Оскільки основний віддалений репозиторій курсу розміщується паралельно на GitHub і `git.ztu.edu.ua`, локальну працездатність тестів у середовищі `Node.js v24.14.0` підтверджено повністю (11/11), а конфігурація `.gitlab-ci.yml` готова до виконання на GitLab Runner університету.
+Статус останнього зеленого конвеєра GitLab: **потрібно оновити після `git push` у GitLab** (№ конвеєра: `#PENDING_GITLAB_PIPELINE`, хеш коміту: `PENDING_COMMIT_SHA`). Локальну працездатність тестів у середовищі `Node.js v24.14.0` підтверджено повністю (27/27).
 
 ### 4.5. Наскрізна простежуваність «вимога → модель → специфікація → код → тест → конвеєр»
 
-Наскрізна простежуваність елементів системи представлена в таблиці 4.4 (повна версія на 16 рядків — у додатку Е).
+Наскрізна простежуваність елементів системи представлена в таблиці 4.4 (повна версія на 15 ланцюжків).
 
-Таблиця 4.4 — Фрагмент матриці наскрізної простежуваності
+Таблиця 4.4 — Матриця наскрізної простежуваності
 
-| Вимога | Модель UML / BPMN | Формальна специфікація | Код (`lab11/prototype/`) | Тест (`uc.test.mjs`) | Конвеєр |
+| Вимога | Модель UML / BPMN | Формальна специфікація | Код (`lab11/prototype/`) | Тест (`uc.test.mjs`, `lab10.test.mjs`) | Конвеєр |
 |---|---|---|---|---|---|
-| UC1 «Sign in via Email» | `lab01_usecase.puml`, `Coach`/`Athlete` | `TestingRegistry.sessionTeam` | `TempoMetricsApp.loginWithEmail()` | `UC1: Вхід через Email` | `test-prototype` |
-| UC2 «Manage Teams» | Клас `Team`, `Team ..\|> Syncable` | `CreateSession (T1)` | `createTeam()`, `updateTeam()`, `deleteTeam()` | `UC2: Керування командами` | `test-prototype` |
-| UC3–UC4 «Import CSV» | `UC4 -\|> UC3`, `Player` | — | `parseCsvRows()`, `commitImportedPlayers()` | `UC3 + UC4: Імпорт із CSV` | `test-prototype` |
-| UC5 «Import XLSX» | `UC5 -\|> UC3`, `Player` | — | `parseXlsxRows()` (ZIP + XML) | `UC3 + UC5: Імпорт із XLSX` | `test-prototype` |
-| UC6 «Create Session» | `TrainingSession`, перехід `T1` | `CreateSession` (Z / VDM-SL) | `createSession()` (`store.js`) | `UC6 + UC7 + UC8` | `test-prototype` |
-| UC7–UC8 «BLE Testing» | `BluetoothSensor`, `lab06_sequence_a` | `RecordMeasurement` (Z/VDM/Alloy) | `simulateBluetoothMeasurement()`, `BLE_CONFIG` | `UC6 + UC7 + UC8` | `test-prototype` |
-| БП2 «`fullTime > 0`» | `Result.fullTime`, `validate()` | Інваріант `FullTime > 0` (Z/VDM/Alloy) | Перевірка `fullTime <= 0` у `store.js` | `Інваріанти (Z/VDM-SL/Alloy)` | `test-prototype` |
-| БП3 «`attempts < 3`» | Переходи `T8`, `T10`, `Gw_ValidResult` | `attempts <= maxAttempts`, `AttemptsAtMostThree` | `rejectPendingMeasurement()` (`store.js`) | `UC7: ліміт 3 спроб` | `test-prototype` |
-| БП5 «Унікальність `isBest`» | `Result.isBest` | `bestResult : (SESSION×PLAYER) ⤔ RESULT` | `_recalculateIsBest()` (`store.js`) | `Інваріанти: унікальність is_best` | `test-prototype` |
-| БП4 «Завершена сесія» | Перехід `T15`, заборона після `Completed` | `status s = COMPLETED ⇒ r ∈ synced` | Блокування у `simulateBluetoothMeasurement()` | `Інваріанти: блокування завершеної` | `test-prototype` |
-| UC9 «Rankings» | `Coach.exportAnalytics()`, `Result` | `GetSessionResults` (Ξ-запит Z), `bestInSet` | `getRankings()` (`store.js`) | `UC9 + UC10` | `test-prototype` |
-| UC10 «Export Analytics» | `UC10 .> UC9 <<extend>>` | — | `exportAnalytics()` CSV/JSON | `UC9 + UC10` | `test-prototype` |
-| UC11 «Offline Sync» | `SyncManager`, `T11`/`T12`, `lab06_sequence_b` | `onSyncTimeout`, `onConnectionRestored` (Alloy) | `SyncManager.enqueue()`, `flush()`, `subscribe()` | `UC11` + `SyncManager.subscribe()` | `test-prototype` |
-| UC12 «OTA Updates» | `ExpoUpdates`, `opt` у `lab06_sequence_b` | — | `checkOtaUpdates()`, `applyOtaUpdate()` | `UC12: OTA Expo Updates` | `test-prototype` |
-| Розгортання Docker | `lab03_deployment.puml`, C4 `Containers` | — | `Dockerfile`, `docker-compose.yml` | `deploy-smoke` | `deploy-smoke` |
+| UC1 «Sign in via Email» | `lab01_usecase.puml`, `User`, `Coach`, `Athlete` | `TestingRegistry.sessionTeam` | `User`, `Coach`, `Athlete` (`domain.js`), `TempoMetricsApp.loginWithEmail()` (`store.js`) | `UC1: Вхід через Email`, тест класів `lab02 + lab05` | `test` |
+| UC2 «Manage Teams» | Клас `Team`, `Team ..\|> Syncable` | `CreateSession (T1)` | `Team`, `Syncable` (`domain.js`), `createTeam()`, `updateTeam()`, `deleteTeam()` (`store.js`) | `UC2: Керування командами`, тест класів | `test` |
+| UC3–UC4 «Import CSV» | `UC4 -\|> UC3`, `Player` | — | `Player` (`domain.js`), `parseCsvRows()` (`importers.js`), `commitImportedPlayers()` (`store.js`) | `UC3 + UC4: Імпорт із CSV` | `test` |
+| UC5 «Import XLSX» | `UC5 -\|> UC3`, `Player` | — | `Player` (`domain.js`), `parseXlsxRows()` (`importers.js`) | `UC3 + UC5: Імпорт із XLSX` | `test` |
+| UC6 «Create Session» | `TrainingSession`, стани `Draft` → `Scheduled`, перехід `T1` | `CreateSession` (Z / VDM-SL) | `TrainingSession`, `SessionStatus.DRAFT`, `SessionStatus.SCHEDULED` (`domain.js`), `createSession()` (`store.js`) | `ТК-01`, `UC6 + UC7 + UC8` | `test` |
+| UC7–UC8 «BLE Testing» | `BluetoothSensor`, `InProgress` (`Preparing`, `Measuring`), `lab06_sequence_a` | `RecordMeasurement` (Z/VDM/Alloy) | `BluetoothSensor`, `SessionStatus.IN_PROGRESS`, `PREPARING`, `MEASURING` (`domain.js`), `simulateBluetoothMeasurement()`, `BLE_CONFIG` (`store.js`) | `ТК-01`, `UC6 + UC7 + UC8`, тест класів | `test` |
+| БП2 «`fullTime > 0`» | `Result.fullTime`, `validate()` | Інваріант `FullTime > 0` (Z/VDM/Alloy) | `Result.validate()` (`domain.js`), перевірка `fullTime <= 0` (`store.js`) | `Доменний інваріант Result`, `Інваріанти` | `test` |
+| БП3 «`attempts < 3`» | Переходи `T8`, `T10`, `Gw_ValidResult` | `attempts <= maxAttempts`, `AttemptsAtMostThree` | `TrainingSession.rejectMeasurement()`, `cancelWithoutResults()` (`domain.js`), `rejectPendingMeasurement()` (`store.js`) | `ТК-05`–`ТК-07`, `UC7: ліміт 3 спроб` | `test` |
+| БП5 «Унікальність `isBest`» | `Result.isBest` | `bestResult : (SESSION×PLAYER) ⤔ RESULT` | `Result.finalize()` (`domain.js`), `_recalculateIsBest()` (`store.js`) | `Інваріанти: унікальність is_best` | `test` |
+| БП4 «Завершена сесія» | Стани `Completed`, `Cancelled`, перехід `T15` | `status s = COMPLETED ⇒ r ∈ synced` | `SessionStatus.COMPLETED`, `CANCELLED` (`domain.js`), блокування у `simulateBluetoothMeasurement()` (`store.js`) | `ТК-11`, `Інваріанти: блокування завершеної` | `test` |
+| UC9 «Rankings» | `Coach.exportAnalytics()`, `Result` | `GetSessionResults` (Ξ-запит Z), `bestInSet` | `Coach.exportAnalytics()` (`domain.js`), `getRankings()` (`store.js`) | `UC9 + UC10` | `test` |
+| UC10 «Export Analytics» | `UC10 .> UC9 <<extend>>` | — | `exportAnalytics()` CSV/JSON (`store.js`) | `UC9 + UC10` | `test` |
+| UC11 «Offline Sync» | `SyncManager`, `LocalStore`, `PendingSync`, `T11`/`T12`, `lab06_sequence_b` | `onSyncTimeout`, `onConnectionRestored` (Alloy) | `SyncManager`, `LocalStore` (`syncManager.js`), `SessionStatus.PENDING_SYNC` (`domain.js`) | `ТК-02`, `UC11` + `SyncManager.subscribe()` | `test` |
+| UC12 «OTA Updates» | `ExpoUpdates`, `opt` у `lab06_sequence_b` | — | `checkOtaUpdates()`, `applyOtaUpdate()` (`store.js`) | `UC12: OTA Expo Updates` | `test` |
+| Розгортання Docker | `lab03_deployment.puml`, C4 `Containers` | — | `Dockerfile`, `docker-compose.yml` (`lab11/prototype/`) | `build` (syntax check) | `pages` |
 
 ### 4.6. Циклічне проєктування: зміни моделей за результатами реалізації
 
@@ -1515,7 +1522,7 @@ for (const r of playerResults) {
 
 ### Висновки до розділу 4
 
-У розділі 4 побудовано матрицю «стан × подія», 14 тест-кейсів (понад $V(G)=8$), правила `AGENTS.md`, виправлено 5 дефектів згенерованого ШІ коду, підтверджено проходження 11/11 автотестів прототипу, створено багатоетапний `Dockerfile`, `docker-compose.yml` і конвеєр `.gitlab-ci.yml`, а також забезпечено наскрізну простежуваність без «мертвих» посилань.
+У розділі 4 побудовано матрицю «стан × подія», 14 тест-кейсів (понад $V(G)=8$), правила `AGENTS.md`, виправлено 5 дефектів згенерованого ШІ коду, підтверджено проходження 27/27 автотестів прототипу, створено багатоетапний `Dockerfile`, `docker-compose.yml` і конвеєр `.gitlab-ci.yml`, а також забезпечено наскрізну простежуваність без «мертвих» посилань.
 
 ---
 
@@ -1523,10 +1530,10 @@ for (const r of playerResults) {
 
 У ході курсової роботи виконано повний цикл моделювання, формальної верифікації, архітектурного проєктування та реалізації програмної системи спортивних тестувань «Tempo Metrics»:
 1. За **задачею 1** проаналізовано предметну область, узгоджено 5 акторів (усунено помилкове винесення власного REST API за межі системи), формалізовано 12 варіантів використання (`UC1`–`UC12`) і 3 вимірювані сценарії атрибутів якості.
-2. За **задачами 2–3** побудовано й уніфіковано латиницею 8 структурних і поведінкових моделей UML 2.5.1 (10 класів, 10 станів `TrainingSession`, 16 нумерованих переходів `T1`–`T16`) та модель бізнес-процесу BPMN 2.0 із гарантованим виходом циклу (`attempts < 3`).
-3. За **задачами 4–5** розроблено формальні специфікації в Z та VDM-SL (5 бізнес-правил, 4 обов'язки доведення) й виконано перевірку 10 властивостей в Alloy 6; контрприклад `DistinctTimesInSession` дозволив вчасно уточнити правило унікальності `isBest` при рівності часів.
+2. За **задачами 2–3** побудовано й уніфіковано латиницею 8 структурних і поведінкових моделей UML 2.5.1 (10 класів та 1 інтерфейс, 10 станів `TrainingSession`, 16 нумерованих переходів `T1`–`T16`) та багатопулову модель бізнес-процесу BPMN 2.0 із 8 потоками повідомлень і гарантованим виходом циклу (`attempts < 3`).
+3. За **задачами 4–5** розроблено формальні специфікації в Z та VDM-SL (5 бізнес-правил, 4 обов'язки доведення) й виконано перевірку в Alloy 6 (включно з досяжністю всіх 10 станів і мутаційним експериментом `lab08_dynamic_mutant.als`); контрприклад `DistinctTimesInSession` дозволив вчасно уточнити правило унікальності `isBest` при рівності часів.
 4. За **задачами 6–7** зафіксовано архітектурне рішення ADR-001 (модульний моноліт на сервері ЖТДУ замість Supabase), побудовано 3 рівні C4-моделі без циклів залежностей (`ADP`, `SDP` виконуються), знижено складність `TrainingSession` (`WMC` з 20 до 15) і зафіксовано 10 змін у журналі змін.
-5. За **задачею 8** розроблено 14 тест-кейсів ($\ge V(G)=8$), оновлено інтерактивний веб-прототип із реальною дизайн-системою «Tempo Metrics» (`Unbounded`, `#FF6D00`), підтверджено проходження 11/11 автотестів у `Node.js 24`, підготовлено `Dockerfile`, `docker-compose.yml` і `.gitlab-ci.yml`.
+5. За **задачею 8** розроблено 14 тест-кейсів ($\ge V(G)=8$), оновлено інтерактивний веб-прототип із реальною дизайн-системою «Tempo Metrics» (`Unbounded`, `#FF6D00`), підтверджено проходження 27/27 автотестів у `Node.js 24`, підготовлено `Dockerfile`, `docker-compose.yml` і `.gitlab-ci.yml`.
 
 **Роль штучного інтелекту:** ШІ застосовувався для генерації чернеток PlantUML-діаграм, XML-схеми BPMN, шаблонів прототипу й тестів. Водночас усі результати перевірено вручну: виявлено й виправлено 5 дефектів (дублювання `is_best`, відсутність валідації `fullTime <= 0`, несумісність парсера `.xlsx` між браузером і Node.js, розбіжність палітри, неповне блокування скасованих сесій) та 10 міжмодельних невідповідностей.
 

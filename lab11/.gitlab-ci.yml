@@ -1,0 +1,67 @@
+﻿stages:
+  - build
+  - test
+  - deploy
+
+default:
+  image: node:22-alpine
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}
+    paths:
+      - lab11/prototype/.npm-cache/
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/lab11/prototype/.npm-cache"
+
+build:
+  stage: build
+  script:
+    - cd lab11/prototype
+    - node --version
+    - npm --version
+    - node --check src/domain.js
+    - node --check src/store.js
+    - node --check src/syncManager.js
+    - node --check src/importers.js
+    - node --check src/seed.js
+    - node --check src/app.js
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+test:
+  stage: test
+  script:
+    - cd lab11/prototype
+    - mkdir -p reports
+    - node --test --experimental-test-coverage --test-reporter=junit --test-reporter-destination=reports/junit.xml --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=reports/lcov.info tests/uc.test.mjs tests/lab10.test.mjs
+    - node scripts/lcov-to-cobertura.mjs reports/lcov.info reports/cobertura-coverage.xml
+  artifacts:
+    when: always
+    paths:
+      - lab11/prototype/reports/
+    reports:
+      junit: lab11/prototype/reports/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: lab11/prototype/reports/cobertura-coverage.xml
+  coverage: '/all files[^|]*\|[^|]*\|[^|]*\|[^|]*\|\s*([\d\.]+)/'
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+pages:
+  stage: deploy
+  image: alpine:3.20
+  script:
+    - mkdir -p public
+    - cp -r lab11/prototype/* public/
+    - printf "Tempo Metrics prototype deployed from %s\n" "$CI_COMMIT_SHORT_SHA" > public/DEPLOY.txt
+  artifacts:
+    paths:
+      - public
+  environment:
+    name: gitlab-pages
+    url: $CI_PAGES_URL
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

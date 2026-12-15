@@ -1,0 +1,68 @@
+@startuml
+title Tempo Metrics — Components (Client & ZTU Server)
+left to right direction
+skinparam componentStyle uml2
+
+package "Mobile Client · React Native / TypeScript" {
+  component "UI Views\nSrc/views" as UI
+  component "Auth Module\nEmail flow" as Auth
+  component "Roster Service\nTeams & Players" as Roster
+  component "Sports Service\nSessions & Results" as Sessions
+  component "BLE Adapter\nSTM32BLE GATT" as BLE
+  component "SyncManager\nOffline-first queue" as Sync
+  component "LocalStore\nAsyncStorage" as LocalStore
+  component "Analytics & Export\nCSV / JSON" as Analytics
+}
+
+package "ZTU Server (Modular Monolith)" {
+  component "REST API\nNode.js / TypeScript" as API
+  database "Relational DB\nZTU Server" as DB
+}
+
+component "EmailService" as Mail
+component "BluetoothSensor" as Sensor
+component "ExpoUpdates" as OTA
+
+interface "IAuth" as IAuth
+interface "IRoster" as IRoster
+interface "ISessions" as ISessions
+interface "IAnalytics" as IAnalytics
+interface "IBluetooth" as IBluetooth
+interface "IBluetoothDevice" as IBluetoothDevice
+interface "ISync" as ISync
+interface "ILocalStore" as ILocalStore
+interface "IRESTApi" as IREST
+interface "IDataStore" as IData
+interface "IEmailDelivery" as IEmail
+interface "IOTAUpdates" as IOTA
+
+Auth -() IAuth
+Roster -() IRoster
+Sessions -() ISessions
+Analytics -() IAnalytics
+BLE -() IBluetooth
+Sensor -() IBluetoothDevice
+Sync -() ISync
+LocalStore -() ILocalStore
+API -() IREST
+DB -() IData
+Mail -() IEmail
+OTA -() IOTA
+
+UI --( IAuth : requires
+UI --( IRoster : requires
+UI --( ISessions : requires
+UI --( IAnalytics : requires
+UI --( IOTA : update runtime
+Auth --( IEmail : requires
+Auth --( ISync : user profile sync
+Roster --( IREST : requires
+Roster --( ISync : enqueue changes
+Sessions --( IBluetooth : requires
+BLE --( IBluetoothDevice : GATT protocol
+Sessions --( ISync : enqueue results
+Analytics --( IREST : read / export
+Sync --( IREST : sync payloads
+Sync --( ILocalStore : persist queue
+API --( IData : SQL read / write
+@enduml

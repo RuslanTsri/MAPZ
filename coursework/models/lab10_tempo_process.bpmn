@@ -6,70 +6,140 @@
                   id="Definitions_TempoMetrics"
                   targetNamespace="http://tempometrics.ztu.edu.ua/bpmn">
   <bpmn:collaboration id="Collab_TempoTesting">
-    <bpmn:participant id="Participant_Tempo" name="Tempo Metrics — Проведення спортивного тестування та синхронізація" processRef="Process_TempoTesting" />
-  </bpmn:collaboration>
-  <bpmn:process id="Process_TempoTesting" isExecutable="false">
-    <bpmn:laneSet id="LaneSet_1">
-      <bpmn:lane id="Lane_Coach" name="Тренер">
-        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_SelectSession</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_ConfirmResult</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gw_ValidResult</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_ViewRankings</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>End_1</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>End_Timeout</bpmn:flowNodeRef>
-      </bpmn:lane>
-      <bpmn:lane id="Lane_Client" name="Мобільний клієнт (BLE + SyncManager)">
-        <bpmn:flowNodeRef>Task_ConnectBLE</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Timer_BleTimeout</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_MeasureTime</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gw_Online</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_EnqueueSync</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Event_ConnectionRestored</bpmn:flowNodeRef>
-      </bpmn:lane>
-      <bpmn:lane id="Lane_API" name="REST API сервера Житомирської політехніки">
-        <bpmn:flowNodeRef>Task_SaveToDB</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gw_ParallelSplit</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_RecalcBest</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Task_AuditSync</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gw_ParallelJoin</bpmn:flowNodeRef>
-      </bpmn:lane>
-    </bpmn:laneSet>
+    <bpmn:participant id="Participant_Coach" name="Тренер (Користувач)" processRef="Process_Coach" />
+    <bpmn:participant id="Participant_Client" name="Мобільний клієнт Tempo Metrics (BLE + SyncManager)" processRef="Process_Client" />
+    <bpmn:participant id="Participant_API" name="REST API сервера ЖТДУ" processRef="Process_API" />
 
+    <bpmn:messageFlow id="MsgFlow_StartSession" name="Параметри сесії та спортсмена" sourceRef="Task_SelectSession" targetRef="Start_ClientMsg" />
+    <bpmn:messageFlow id="MsgFlow_BleTimeoutNotice" name="Повідомлення про таймаут BLE" sourceRef="Send_BleTimeout" targetRef="Catch_BleTimeout" />
+    <bpmn:messageFlow id="MsgFlow_ResultForReview" name="Виміряний результат (fullTime, gates)" sourceRef="Send_ForReview" targetRef="Catch_ResultForReview" />
+    <bpmn:messageFlow id="MsgFlow_RejectRetry" name="Запит на повторний забіг" sourceRef="Send_RejectRetry" targetRef="Catch_RetryMeasurement" />
+    <bpmn:messageFlow id="MsgFlow_ConfirmResult" name="Підтверджений результат" sourceRef="Send_ConfirmResult" targetRef="Catch_ConfirmedResult" />
+    <bpmn:messageFlow id="MsgFlow_SaveResult" name="POST /api/results (payload)" sourceRef="Send_SyncPayload" targetRef="Start_ApiMsg" />
+    <bpmn:messageFlow id="MsgFlow_SyncAck" name="200 OK (acceptedIds)" sourceRef="Send_SyncAck" targetRef="Catch_SyncAck" />
+    <bpmn:messageFlow id="MsgFlow_RankingsReady" name="Оновлені рейтинги та is_best" sourceRef="Send_SyncAck" targetRef="Catch_RankingsReady" />
+  </bpmn:collaboration>
+
+  <!-- Pool 1: Coach -->
+  <bpmn:process id="Process_Coach" isExecutable="false">
     <bpmn:startEvent id="Start_1" name="Початок сесії">
-      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+      <bpmn:outgoing>Flow_C1</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:userTask id="Task_SelectSession" name="Відкрити сесію та обрати спортсмена">
-      <bpmn:incoming>Flow_1</bpmn:incoming>
-      <bpmn:incoming>Flow_Retry</bpmn:incoming>
-      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+      <bpmn:incoming>Flow_C1</bpmn:incoming>
+      <bpmn:outgoing>Flow_C2</bpmn:outgoing>
     </bpmn:userTask>
+    <bpmn:eventBasedGateway id="Gw_WaitClientResponse" name="Очікування відповіді клієнта">
+      <bpmn:incoming>Flow_C2</bpmn:incoming>
+      <bpmn:incoming>Flow_C_LoopWait</bpmn:incoming>
+      <bpmn:outgoing>Flow_C3_Timeout</bpmn:outgoing>
+      <bpmn:outgoing>Flow_C3_Result</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Catch_BleTimeout" name="Отримано таймаут BLE">
+      <bpmn:incoming>Flow_C3_Timeout</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_EndTimeout</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_BleTimeout" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="End_Timeout" name="Сесію призупинено (таймаут BLE)">
+      <bpmn:incoming>Flow_C_EndTimeout</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="Catch_ResultForReview" name="Отримано результат для перевірки">
+      <bpmn:incoming>Flow_C3_Result</bpmn:incoming>
+      <bpmn:outgoing>Flow_C4</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_ResultReview" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="Task_ConfirmResult" name="Перевірити та підтвердити результат">
+      <bpmn:incoming>Flow_C4</bpmn:incoming>
+      <bpmn:outgoing>Flow_C5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gw_ValidResult" name="Результат валідний?">
+      <bpmn:incoming>Flow_C5</bpmn:incoming>
+      <bpmn:outgoing>Flow_ValidYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Retry</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="Send_RejectRetry" name="Відхилити вимір (повтор)">
+      <bpmn:incoming>Flow_Retry</bpmn:incoming>
+      <bpmn:outgoing>Flow_C_LoopWait</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="Send_ConfirmResult" name="Надіслати підтвердження результату">
+      <bpmn:incoming>Flow_ValidYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_C6</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="Catch_RankingsReady" name="Рейтинги оновлено">
+      <bpmn:incoming>Flow_C6</bpmn:incoming>
+      <bpmn:outgoing>Flow_C7</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_RankingsReady" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="Task_ViewRankings" name="Переглянути рейтинги / експортувати">
+      <bpmn:incoming>Flow_C7</bpmn:incoming>
+      <bpmn:outgoing>Flow_C8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_1" name="Сесію завершено">
+      <bpmn:incoming>Flow_C8</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_C1" sourceRef="Start_1" targetRef="Task_SelectSession" />
+    <bpmn:sequenceFlow id="Flow_C2" sourceRef="Task_SelectSession" targetRef="Gw_WaitClientResponse" />
+    <bpmn:sequenceFlow id="Flow_C3_Timeout" sourceRef="Gw_WaitClientResponse" targetRef="Catch_BleTimeout" />
+    <bpmn:sequenceFlow id="Flow_C_EndTimeout" sourceRef="Catch_BleTimeout" targetRef="End_Timeout" />
+    <bpmn:sequenceFlow id="Flow_C3_Result" sourceRef="Gw_WaitClientResponse" targetRef="Catch_ResultForReview" />
+    <bpmn:sequenceFlow id="Flow_C4" sourceRef="Catch_ResultForReview" targetRef="Task_ConfirmResult" />
+    <bpmn:sequenceFlow id="Flow_C5" sourceRef="Task_ConfirmResult" targetRef="Gw_ValidResult" />
+    <bpmn:sequenceFlow id="Flow_Retry" name="Ні (спроби &lt; 3)" sourceRef="Gw_ValidResult" targetRef="Send_RejectRetry" />
+    <bpmn:sequenceFlow id="Flow_C_LoopWait" sourceRef="Send_RejectRetry" targetRef="Gw_WaitClientResponse" />
+    <bpmn:sequenceFlow id="Flow_ValidYes" name="Так" sourceRef="Gw_ValidResult" targetRef="Send_ConfirmResult" />
+    <bpmn:sequenceFlow id="Flow_C6" sourceRef="Send_ConfirmResult" targetRef="Catch_RankingsReady" />
+    <bpmn:sequenceFlow id="Flow_C7" sourceRef="Catch_RankingsReady" targetRef="Task_ViewRankings" />
+    <bpmn:sequenceFlow id="Flow_C8" sourceRef="Task_ViewRankings" targetRef="End_1" />
+  </bpmn:process>
+
+  <!-- Pool 2: Mobile Client -->
+  <bpmn:process id="Process_Client" isExecutable="false">
+    <bpmn:startEvent id="Start_ClientMsg" name="Запит старту сесії">
+      <bpmn:outgoing>Flow_M1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_StartClient" />
+    </bpmn:startEvent>
     <bpmn:serviceTask id="Task_ConnectBLE" name="Підключити Bluetooth-сенсор часу">
-      <bpmn:incoming>Flow_2</bpmn:incoming>
-      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+      <bpmn:incoming>Flow_M1</bpmn:incoming>
+      <bpmn:outgoing>Flow_M2</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:boundaryEvent id="Timer_BleTimeout" name="Таймаут BLE (30 с)" attachedToRef="Task_ConnectBLE">
       <bpmn:outgoing>Flow_BleTimeout</bpmn:outgoing>
       <bpmn:timerEventDefinition id="TimerDef_1" />
     </bpmn:boundaryEvent>
-    <bpmn:endEvent id="End_Timeout" name="Сесію призупинено (таймаут BLE)">
+    <bpmn:sendTask id="Send_BleTimeout" name="Сповістити про таймаут BLE">
       <bpmn:incoming>Flow_BleTimeout</bpmn:incoming>
+      <bpmn:outgoing>Flow_M_TimeoutEnd</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_ClientTimeout" name="Клієнт: таймаут BLE">
+      <bpmn:incoming>Flow_M_TimeoutEnd</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:serviceTask id="Task_MeasureTime" name="Зафіксувати fullTime та gates">
-      <bpmn:incoming>Flow_3</bpmn:incoming>
-      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:incoming>Flow_M2</bpmn:incoming>
+      <bpmn:incoming>Flow_M_Retry</bpmn:incoming>
+      <bpmn:outgoing>Flow_M3</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:userTask id="Task_ConfirmResult" name="Перевірити та підтвердити результат">
-      <bpmn:incoming>Flow_4</bpmn:incoming>
-      <bpmn:outgoing>Flow_5</bpmn:outgoing>
-    </bpmn:userTask>
-    <bpmn:exclusiveGateway id="Gw_ValidResult" name="Результат валідний?">
-      <bpmn:incoming>Flow_5</bpmn:incoming>
-      <bpmn:outgoing>Flow_ValidYes</bpmn:outgoing>
-      <bpmn:outgoing>Flow_Retry</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:exclusiveGateway id="Gw_Online" name="REST API Політехніки доступний?">
-      <bpmn:incoming>Flow_ValidYes</bpmn:incoming>
+    <bpmn:sendTask id="Send_ForReview" name="Передати результат тренеру">
+      <bpmn:incoming>Flow_M3</bpmn:incoming>
+      <bpmn:outgoing>Flow_M4</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="Gw_CoachDecision" name="Рішення тренера">
+      <bpmn:incoming>Flow_M4</bpmn:incoming>
+      <bpmn:outgoing>Flow_M_WaitRetry</bpmn:outgoing>
+      <bpmn:outgoing>Flow_M_WaitConfirm</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Catch_RetryMeasurement" name="Повторний замір">
+      <bpmn:incoming>Flow_M_WaitRetry</bpmn:incoming>
+      <bpmn:outgoing>Flow_M_Retry</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Retry" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Catch_ConfirmedResult" name="Результат підтверджено">
+      <bpmn:incoming>Flow_M_WaitConfirm</bpmn:incoming>
+      <bpmn:outgoing>Flow_M5</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_Confirmed" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="Gw_Online" name="REST API ЖТДУ доступний?">
+      <bpmn:incoming>Flow_M5</bpmn:incoming>
       <bpmn:outgoing>Flow_OnlineYes</bpmn:outgoing>
       <bpmn:outgoing>Flow_OnlineNo</bpmn:outgoing>
     </bpmn:exclusiveGateway>
@@ -82,13 +152,50 @@
       <bpmn:outgoing>Flow_SyncRetry</bpmn:outgoing>
       <bpmn:signalEventDefinition id="SignalDef_1" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:serviceTask id="Task_SaveToDB" name="Зберегти Results у БД Політехніки">
+    <bpmn:sendTask id="Send_SyncPayload" name="Надіслати пакет у REST API">
       <bpmn:incoming>Flow_OnlineYes</bpmn:incoming>
       <bpmn:incoming>Flow_SyncRetry</bpmn:incoming>
-      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+      <bpmn:outgoing>Flow_M6</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="Catch_SyncAck" name="Отримано підтвердження API">
+      <bpmn:incoming>Flow_M6</bpmn:incoming>
+      <bpmn:outgoing>Flow_M7</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_SyncAck" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="End_ClientDone" name="Дані синхронізовано">
+      <bpmn:incoming>Flow_M7</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_M1" sourceRef="Start_ClientMsg" targetRef="Task_ConnectBLE" />
+    <bpmn:sequenceFlow id="Flow_BleTimeout" sourceRef="Timer_BleTimeout" targetRef="Send_BleTimeout" />
+    <bpmn:sequenceFlow id="Flow_M_TimeoutEnd" sourceRef="Send_BleTimeout" targetRef="End_ClientTimeout" />
+    <bpmn:sequenceFlow id="Flow_M2" sourceRef="Task_ConnectBLE" targetRef="Task_MeasureTime" />
+    <bpmn:sequenceFlow id="Flow_M3" sourceRef="Task_MeasureTime" targetRef="Send_ForReview" />
+    <bpmn:sequenceFlow id="Flow_M4" sourceRef="Send_ForReview" targetRef="Gw_CoachDecision" />
+    <bpmn:sequenceFlow id="Flow_M_WaitRetry" sourceRef="Gw_CoachDecision" targetRef="Catch_RetryMeasurement" />
+    <bpmn:sequenceFlow id="Flow_M_Retry" sourceRef="Catch_RetryMeasurement" targetRef="Task_MeasureTime" />
+    <bpmn:sequenceFlow id="Flow_M_WaitConfirm" sourceRef="Gw_CoachDecision" targetRef="Catch_ConfirmedResult" />
+    <bpmn:sequenceFlow id="Flow_M5" sourceRef="Catch_ConfirmedResult" targetRef="Gw_Online" />
+    <bpmn:sequenceFlow id="Flow_OnlineYes" name="Так" sourceRef="Gw_Online" targetRef="Send_SyncPayload" />
+    <bpmn:sequenceFlow id="Flow_OnlineNo" name="Ні (офлайн)" sourceRef="Gw_Online" targetRef="Task_EnqueueSync" />
+    <bpmn:sequenceFlow id="Flow_WaitNet" sourceRef="Task_EnqueueSync" targetRef="Event_ConnectionRestored" />
+    <bpmn:sequenceFlow id="Flow_SyncRetry" sourceRef="Event_ConnectionRestored" targetRef="Send_SyncPayload" />
+    <bpmn:sequenceFlow id="Flow_M6" sourceRef="Send_SyncPayload" targetRef="Catch_SyncAck" />
+    <bpmn:sequenceFlow id="Flow_M7" sourceRef="Catch_SyncAck" targetRef="End_ClientDone" />
+  </bpmn:process>
+
+  <!-- Pool 3: REST API -->
+  <bpmn:process id="Process_API" isExecutable="false">
+    <bpmn:startEvent id="Start_ApiMsg" name="Отримано POST /api/results">
+      <bpmn:outgoing>Flow_A1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_ApiStart" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Task_SaveToDB" name="Зберегти Results у БД ЖТДУ">
+      <bpmn:incoming>Flow_A1</bpmn:incoming>
+      <bpmn:outgoing>Flow_A2</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:parallelGateway id="Gw_ParallelSplit" name="Паралельна обробка">
-      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:incoming>Flow_A2</bpmn:incoming>
       <bpmn:outgoing>Flow_P1</bpmn:outgoing>
       <bpmn:outgoing>Flow_P2</bpmn:outgoing>
     </bpmn:parallelGateway>
@@ -96,112 +203,208 @@
       <bpmn:incoming>Flow_P1</bpmn:incoming>
       <bpmn:outgoing>Flow_P1Join</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sendTask id="Task_AuditSync" name="Надіслати підтвердження синхронізації">
+    <bpmn:serviceTask id="Task_AuditSync" name="Записати аудит синхронізації">
       <bpmn:incoming>Flow_P2</bpmn:incoming>
       <bpmn:outgoing>Flow_P2Join</bpmn:outgoing>
-    </bpmn:sendTask>
+    </bpmn:serviceTask>
     <bpmn:parallelGateway id="Gw_ParallelJoin" name="Синхронізація гілок">
       <bpmn:incoming>Flow_P1Join</bpmn:incoming>
       <bpmn:incoming>Flow_P2Join</bpmn:incoming>
-      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+      <bpmn:outgoing>Flow_A3</bpmn:outgoing>
     </bpmn:parallelGateway>
-    <bpmn:userTask id="Task_ViewRankings" name="Переглянути рейтинги / експортувати">
-      <bpmn:incoming>Flow_7</bpmn:incoming>
-      <bpmn:outgoing>Flow_8</bpmn:outgoing>
-    </bpmn:userTask>
-    <bpmn:endEvent id="End_1" name="Сесію завершено">
-      <bpmn:incoming>Flow_8</bpmn:incoming>
+    <bpmn:sendTask id="Send_SyncAck" name="Надіслати підтвердження синхронізації">
+      <bpmn:incoming>Flow_A3</bpmn:incoming>
+      <bpmn:outgoing>Flow_A4</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_API" name="Запит оброблено">
+      <bpmn:incoming>Flow_A4</bpmn:incoming>
     </bpmn:endEvent>
 
-    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_SelectSession" />
-    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_SelectSession" targetRef="Task_ConnectBLE" />
-    <bpmn:sequenceFlow id="Flow_BleTimeout" sourceRef="Timer_BleTimeout" targetRef="End_Timeout" />
-    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ConnectBLE" targetRef="Task_MeasureTime" />
-    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_MeasureTime" targetRef="Task_ConfirmResult" />
-    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_ConfirmResult" targetRef="Gw_ValidResult" />
-    <bpmn:sequenceFlow id="Flow_Retry" name="Ні (відхилити, спроби &lt; 3)" sourceRef="Gw_ValidResult" targetRef="Task_SelectSession" />
-    <bpmn:sequenceFlow id="Flow_ValidYes" name="Так" sourceRef="Gw_ValidResult" targetRef="Gw_Online" />
-    <bpmn:sequenceFlow id="Flow_OnlineYes" name="Так" sourceRef="Gw_Online" targetRef="Task_SaveToDB" />
-    <bpmn:sequenceFlow id="Flow_OnlineNo" name="Ні (офлайн)" sourceRef="Gw_Online" targetRef="Task_EnqueueSync" />
-    <bpmn:sequenceFlow id="Flow_WaitNet" sourceRef="Task_EnqueueSync" targetRef="Event_ConnectionRestored" />
-    <bpmn:sequenceFlow id="Flow_SyncRetry" sourceRef="Event_ConnectionRestored" targetRef="Task_SaveToDB" />
-    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_SaveToDB" targetRef="Gw_ParallelSplit" />
+    <bpmn:sequenceFlow id="Flow_A1" sourceRef="Start_ApiMsg" targetRef="Task_SaveToDB" />
+    <bpmn:sequenceFlow id="Flow_A2" sourceRef="Task_SaveToDB" targetRef="Gw_ParallelSplit" />
     <bpmn:sequenceFlow id="Flow_P1" sourceRef="Gw_ParallelSplit" targetRef="Task_RecalcBest" />
     <bpmn:sequenceFlow id="Flow_P2" sourceRef="Gw_ParallelSplit" targetRef="Task_AuditSync" />
     <bpmn:sequenceFlow id="Flow_P1Join" sourceRef="Task_RecalcBest" targetRef="Gw_ParallelJoin" />
     <bpmn:sequenceFlow id="Flow_P2Join" sourceRef="Task_AuditSync" targetRef="Gw_ParallelJoin" />
-    <bpmn:sequenceFlow id="Flow_7" sourceRef="Gw_ParallelJoin" targetRef="Task_ViewRankings" />
-    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_ViewRankings" targetRef="End_1" />
+    <bpmn:sequenceFlow id="Flow_A3" sourceRef="Gw_ParallelJoin" targetRef="Send_SyncAck" />
+    <bpmn:sequenceFlow id="Flow_A4" sourceRef="Send_SyncAck" targetRef="End_API" />
   </bpmn:process>
 
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
     <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collab_TempoTesting">
-      <bpmndi:BPMNShape id="Participant_Tempo_di" bpmnElement="Participant_Tempo" isHorizontal="true">
-        <dc:Bounds x="160" y="80" width="1440" height="580" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_Coach_di" bpmnElement="Lane_Coach" isHorizontal="true">
-        <dc:Bounds x="190" y="80" width="1410" height="180" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_Client_di" bpmnElement="Lane_Client" isHorizontal="true">
-        <dc:Bounds x="190" y="260" width="1410" height="180" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Lane_API_di" bpmnElement="Lane_API" isHorizontal="true">
-        <dc:Bounds x="190" y="440" width="1410" height="220" />
+      <!-- Pool 1: Coach -->
+      <bpmndi:BPMNShape id="Participant_Coach_di" bpmnElement="Participant_Coach" isHorizontal="true">
+        <dc:Bounds x="160" y="60" width="1660" height="220" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
-        <dc:Bounds x="232" y="152" width="36" height="36" />
+        <dc:Bounds x="212" y="152" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_SelectSession_di" bpmnElement="Task_SelectSession">
-        <dc:Bounds x="310" y="130" width="120" height="80" />
+        <dc:Bounds x="280" y="130" width="130" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ConnectBLE_di" bpmnElement="Task_ConnectBLE">
-        <dc:Bounds x="310" y="310" width="120" height="80" />
+      <bpmndi:BPMNShape id="Gw_WaitClientResponse_di" bpmnElement="Gw_WaitClientResponse">
+        <dc:Bounds x="445" y="145" width="50" height="50" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Timer_BleTimeout_di" bpmnElement="Timer_BleTimeout">
-        <dc:Bounds x="352" y="372" width="36" height="36" />
+      <bpmndi:BPMNShape id="Catch_BleTimeout_di" bpmnElement="Catch_BleTimeout">
+        <dc:Bounds x="532" y="82" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_Timeout_di" bpmnElement="End_Timeout">
-        <dc:Bounds x="352" y="92" width="36" height="36" />
+        <dc:Bounds x="612" y="82" width="36" height="36" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_MeasureTime_di" bpmnElement="Task_MeasureTime">
-        <dc:Bounds x="470" y="310" width="120" height="80" />
+      <bpmndi:BPMNShape id="Catch_ResultForReview_di" bpmnElement="Catch_ResultForReview">
+        <dc:Bounds x="562" y="182" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_ConfirmResult_di" bpmnElement="Task_ConfirmResult">
-        <dc:Bounds x="470" y="130" width="120" height="80" />
+        <dc:Bounds x="640" y="160" width="130" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gw_ValidResult_di" bpmnElement="Gw_ValidResult" isMarkerVisible="true">
-        <dc:Bounds x="645" y="145" width="50" height="50" />
+        <dc:Bounds x="815" y="175" width="50" height="50" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gw_Online_di" bpmnElement="Gw_Online" isMarkerVisible="true">
-        <dc:Bounds x="645" y="325" width="50" height="50" />
+      <bpmndi:BPMNShape id="Send_RejectRetry_di" bpmnElement="Send_RejectRetry">
+        <dc:Bounds x="775" y="75" width="130" height="65" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_EnqueueSync_di" bpmnElement="Task_EnqueueSync">
-        <dc:Bounds x="750" y="310" width="130" height="80" />
+      <bpmndi:BPMNShape id="Send_ConfirmResult_di" bpmnElement="Send_ConfirmResult">
+        <dc:Bounds x="920" y="160" width="130" height="80" />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_ConnectionRestored_di" bpmnElement="Event_ConnectionRestored">
-        <dc:Bounds x="922" y="332" width="36" height="36" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_SaveToDB_di" bpmnElement="Task_SaveToDB">
-        <dc:Bounds x="880" y="510" width="130" height="80" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gw_ParallelSplit_di" bpmnElement="Gw_ParallelSplit">
-        <dc:Bounds x="1045" y="525" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_RecalcBest_di" bpmnElement="Task_RecalcBest">
-        <dc:Bounds x="1130" y="455" width="130" height="75" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_AuditSync_di" bpmnElement="Task_AuditSync">
-        <dc:Bounds x="1130" y="560" width="130" height="75" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gw_ParallelJoin_di" bpmnElement="Gw_ParallelJoin">
-        <dc:Bounds x="1295" y="525" width="50" height="50" />
+      <bpmndi:BPMNShape id="Catch_RankingsReady_di" bpmnElement="Catch_RankingsReady">
+        <dc:Bounds x="1392" y="182" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_ViewRankings_di" bpmnElement="Task_ViewRankings">
-        <dc:Bounds x="1250" y="130" width="140" height="80" />
+        <dc:Bounds x="1470" y="160" width="140" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1">
-        <dc:Bounds x="1442" y="152" width="36" height="36" />
+        <dc:Bounds x="1662" y="182" width="36" height="36" />
       </bpmndi:BPMNShape>
+
+      <!-- Pool 2: Mobile Client -->
+      <bpmndi:BPMNShape id="Participant_Client_di" bpmnElement="Participant_Client" isHorizontal="true">
+        <dc:Bounds x="160" y="320" width="1660" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_ClientMsg_di" bpmnElement="Start_ClientMsg">
+        <dc:Bounds x="232" y="422" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ConnectBLE_di" bpmnElement="Task_ConnectBLE">
+        <dc:Bounds x="310" y="400" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_BleTimeout_di" bpmnElement="Timer_BleTimeout">
+        <dc:Bounds x="357" y="382" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Send_BleTimeout_di" bpmnElement="Send_BleTimeout">
+        <dc:Bounds x="470" y="330" width="120" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ClientTimeout_di" bpmnElement="End_ClientTimeout">
+        <dc:Bounds x="622" y="342" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_MeasureTime_di" bpmnElement="Task_MeasureTime">
+        <dc:Bounds x="490" y="430" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Send_ForReview_di" bpmnElement="Send_ForReview">
+        <dc:Bounds x="660" y="430" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_CoachDecision_di" bpmnElement="Gw_CoachDecision">
+        <dc:Bounds x="815" y="445" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_RetryMeasurement_di" bpmnElement="Catch_RetryMeasurement">
+        <dc:Bounds x="822" y="342" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_ConfirmedResult_di" bpmnElement="Catch_ConfirmedResult">
+        <dc:Bounds x="912" y="452" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Online_di" bpmnElement="Gw_Online" isMarkerVisible="true">
+        <dc:Bounds x="985" y="445" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EnqueueSync_di" bpmnElement="Task_EnqueueSync">
+        <dc:Bounds x="1080" y="350" width="130" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ConnectionRestored_di" bpmnElement="Event_ConnectionRestored">
+        <dc:Bounds x="1252" y="370" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Send_SyncPayload_di" bpmnElement="Send_SyncPayload">
+        <dc:Bounds x="1210" y="450" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_SyncAck_di" bpmnElement="Catch_SyncAck">
+        <dc:Bounds x="1482" y="472" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_ClientDone_di" bpmnElement="End_ClientDone">
+        <dc:Bounds x="1572" y="472" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <!-- Pool 3: REST API -->
+      <bpmndi:BPMNShape id="Participant_API_di" bpmnElement="Participant_API" isHorizontal="true">
+        <dc:Bounds x="160" y="600" width="1660" height="230" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_ApiMsg_di" bpmnElement="Start_ApiMsg">
+        <dc:Bounds x="1032" y="692" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SaveToDB_di" bpmnElement="Task_SaveToDB">
+        <dc:Bounds x="1110" y="670" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_ParallelSplit_di" bpmnElement="Gw_ParallelSplit">
+        <dc:Bounds x="1275" y="685" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RecalcBest_di" bpmnElement="Task_RecalcBest">
+        <dc:Bounds x="1360" y="615" width="130" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AuditSync_di" bpmnElement="Task_AuditSync">
+        <dc:Bounds x="1360" y="725" width="130" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_ParallelJoin_di" bpmnElement="Gw_ParallelJoin">
+        <dc:Bounds x="1525" y="685" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Send_SyncAck_di" bpmnElement="Send_SyncAck">
+        <dc:Bounds x="1605" y="670" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_API_di" bpmnElement="End_API">
+        <dc:Bounds x="1762" y="692" width="36" height="36" />
+      </bpmndi:BPMNShape>
+
+      <!-- Message Flows -->
+      <bpmndi:BPMNEdge id="MsgFlow_StartSession_di" bpmnElement="MsgFlow_StartSession">
+        <di:waypoint x="345" y="210" />
+        <di:waypoint x="345" y="316" />
+        <di:waypoint x="250" y="316" />
+        <di:waypoint x="250" y="422" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_BleTimeoutNotice_di" bpmnElement="MsgFlow_BleTimeoutNotice">
+        <di:waypoint x="530" y="330" />
+        <di:waypoint x="530" y="224" />
+        <di:waypoint x="550" y="224" />
+        <di:waypoint x="550" y="118" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_ResultForReview_di" bpmnElement="MsgFlow_ResultForReview">
+        <di:waypoint x="720" y="430" />
+        <di:waypoint x="720" y="324" />
+        <di:waypoint x="580" y="324" />
+        <di:waypoint x="580" y="218" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_RejectRetry_di" bpmnElement="MsgFlow_RejectRetry">
+        <di:waypoint x="840" y="140" />
+        <di:waypoint x="840" y="342" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_ConfirmResult_di" bpmnElement="MsgFlow_ConfirmResult">
+        <di:waypoint x="985" y="240" />
+        <di:waypoint x="985" y="346" />
+        <di:waypoint x="930" y="346" />
+        <di:waypoint x="930" y="452" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_SaveResult_di" bpmnElement="MsgFlow_SaveResult">
+        <di:waypoint x="1275" y="530" />
+        <di:waypoint x="1275" y="611" />
+        <di:waypoint x="1050" y="611" />
+        <di:waypoint x="1050" y="692" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_SyncAck_di" bpmnElement="MsgFlow_SyncAck">
+        <di:waypoint x="1670" y="670" />
+        <di:waypoint x="1670" y="589" />
+        <di:waypoint x="1500" y="589" />
+        <di:waypoint x="1500" y="508" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MsgFlow_RankingsReady_di" bpmnElement="MsgFlow_RankingsReady">
+        <di:waypoint x="1670" y="670" />
+        <di:waypoint x="1670" y="444" />
+        <di:waypoint x="1410" y="444" />
+        <di:waypoint x="1410" y="218" />
+      </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
 </bpmn:definitions>

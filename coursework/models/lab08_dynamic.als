@@ -185,6 +185,37 @@ pred FullHappyPath {
 }
 run FullHappyPath for 3 but 7 Int, 8 steps expect 1
 
+-- Reachability runs for all 10 states of TrainingSession
+pred ReachDraft {
+  eventually TrainingSession.status = Draft
+}
+run ReachDraft for 3 but 7 Int, 10 steps expect 1
+
+pred ReachScheduled {
+  eventually TrainingSession.status = Scheduled
+}
+run ReachScheduled for 3 but 7 Int, 10 steps expect 1
+
+pred ReachPreparing {
+  eventually TrainingSession.status = Preparing
+}
+run ReachPreparing for 3 but 7 Int, 10 steps expect 1
+
+pred ReachMeasuring {
+  eventually TrainingSession.status = Measuring
+}
+run ReachMeasuring for 3 but 7 Int, 10 steps expect 1
+
+pred ReachChecking {
+  eventually TrainingSession.status = Checking
+}
+run ReachChecking for 3 but 7 Int, 10 steps expect 1
+
+pred ReachSyncing {
+  eventually TrainingSession.status = Syncing
+}
+run ReachSyncing for 3 but 7 Int, 10 steps expect 1
+
 pred ReachPendingSync {
   eventually TrainingSession.status = PendingSync
 }
@@ -194,3 +225,13 @@ pred ReachPaused {
   eventually TrainingSession.status = Paused
 }
 run ReachPaused for 3 but 7 Int, 10 steps expect 1
+
+pred ReachCompleted {
+  eventually TrainingSession.status = Completed
+}
+run ReachCompleted for 3 but 7 Int, 10 steps expect 1
+
+pred ReachCancelled {
+  eventually TrainingSession.status = Cancelled
+}
+run ReachCancelled for 3 but 7 Int, 10 steps expect 1

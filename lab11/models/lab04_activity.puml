@@ -1,0 +1,91 @@
+@startuml
+title Tempo Metrics — Speed Test Run and Result Sync
+skinparam shadowing false
+
+|Coach|
+start
+:Open training session;
+:Select player and testType;
+
+|MobileApp|
+:Validate session, roster and testType;
+if (Session data valid?) then (yes)
+  :Send BLE connect request>;
+  |BluetoothSensor|
+  :Accept connection request<;
+  :Confirm sensor ready>;
+  |MobileApp|
+  :Receive sensor ready<;
+  if (Sensor ready?) then (yes)
+    fork
+      |Coach|
+      :Prepare athlete at start line;
+      :Send start signal to athlete>;
+    fork again
+      |Athlete|
+      :Receive start signal<;
+      :Perform sprint run;
+    fork again
+      |BluetoothSensor|
+      :Await gate triggers<;
+      :Record fullTime and gates;
+      :Send measurement to app>;
+    fork again
+      |MobileApp|
+      :Init draft Result;
+      :Await sensor telemetry<;
+    end fork
+
+    :Validate measurement;
+    while (Retry test? [invalid measurement and attempts < 3]) is (yes)
+      :Increment attempts;
+      |Coach|
+      :Re-prepare athlete;
+      :Send retry start signal>;
+      |Athlete|
+      :Repeat sprint run;
+      |BluetoothSensor|
+      :Receive retry trigger<;
+      :Measure time again;
+      :Send repeated measurement>;
+      |MobileApp|
+      :Receive repeated measurement<;
+      :Validate measurement;
+    endwhile (no)
+
+    if (Result valid?) then (yes)
+      :Save Result in LocalStore;
+      :Result [CHECKING, LOCAL_ONLY]; <<object>>
+      :Build payload via Syncable;
+      if (ZTU REST API online?) then (yes)
+        :Send HTTPS REST/JSON request>;
+        |ZTUServer|
+        :Receive sync request<;
+        :Validate sessionId and playerId;
+        :Persist Result and recalculate isBest;
+        :Return 200 OK>;
+        |MobileApp|
+        :Receive server confirmation<;
+        :Mark Result SYNCED;
+        stop
+      else (no)
+        :Enqueue payload in SyncManager;
+        :Result [PENDING_SYNC, QUEUED]; <<object>>
+        stop
+      endif
+    else (no)
+      :Cancel session without results;
+      :Save failure reason for Coach;
+      stop
+    endif
+  else (no)
+    :Notify Coach about sensor timeout;
+    :Finish test without result;
+    stop
+  endif
+else (no)
+  :Show session validation errors;
+  :Abort scenario without saving;
+  stop
+endif
+@enduml

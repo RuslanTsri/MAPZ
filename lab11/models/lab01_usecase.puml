@@ -1,0 +1,46 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Coach" as Coach
+actor "Athlete" as Athlete
+actor "BluetoothSensor" as Sensor
+actor "EmailService" as Email
+actor "ExpoUpdates" as OTA
+
+rectangle "Tempo Metrics System (Mobile Client + ZTU REST API)" {
+  usecase "UC1: Sign in via Email" as UC1
+  usecase "UC2: Manage Teams" as UC2
+  usecase "UC3: Import Players List" as UC3
+  usecase "UC4: Import Players from CSV" as UC4
+  usecase "UC5: Import Players from XLSX" as UC5
+  usecase "UC6: Create Training Session" as UC6
+  usecase "UC7: Conduct Speed Testing" as UC7
+  usecase "UC8: Record Test Result" as UC8
+  usecase "UC9: View Team and General Rankings" as UC9
+  usecase "UC10: Export Analytics for Staff" as UC10
+  usecase "UC11: Sync Data with REST API" as UC11
+  usecase "UC12: Receive OTA Updates" as UC12
+}
+
+Coach --> UC1
+Athlete --> UC1
+Email --> UC1
+Coach --> UC2
+Coach --> UC3
+Coach --> UC4
+Coach --> UC5
+Coach --> UC6
+Coach --> UC7
+Athlete --> UC7
+UC7 .> UC8 : <<include>>
+Sensor --> UC8
+Coach --> UC9
+UC10 .> UC9 : <<extend>>
+Coach --> UC10
+Coach --> UC11
+Athlete --> UC11
+OTA --> UC12
+UC4 -|> UC3
+UC5 -|> UC3
+@enduml

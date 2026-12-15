@@ -1,0 +1,38 @@
+@startuml
+title Tempo Metrics — TrainingSession State Machine
+hide empty description
+
+[*] --> Draft : T1
+Draft --> Scheduled : T2 schedule()
+Draft --> Cancelled : T3 cancel()
+Scheduled --> InProgress : T4 start(startedAt) [team != null && testType != ""]
+Scheduled --> Cancelled : T5 cancel()
+
+state "InProgress" as InProgress {
+  [*] --> Preparing
+  Preparing : entry / prepareSensor()
+  Preparing --> Measuring : T6 onSensorReady()
+
+  state "Measuring" as Measuring {
+    Measuring : entry / startMeasurement()
+    Measuring : exit / stopMeasurement()
+    Measuring : I1 updateSensorStatus(status)
+  }
+  Measuring --> Checking : T7 recordResult(result)
+
+  Checking --> Measuring : T8 rejectMeasurement() [attempts < 3]
+  Checking --> Syncing : T9 confirmResults() [hasValidResult == true]
+  Checking --> Cancelled : T10 cancelWithoutResults() [attempts >= 3 && !hasValidResult]
+
+  Syncing --> PendingSync : T11 onSyncTimeout() / enqueue(payload)
+  PendingSync --> Syncing : T12 onConnectionRestored() / flush()
+  state H <<history*>>
+}
+
+Measuring --> Paused : T13 pause()
+Paused --> H : T14 resume()
+Syncing --> Completed : T15 confirmSync()
+
+Completed --> [*] : T16 archive()
+Cancelled --> [*]
+@enduml

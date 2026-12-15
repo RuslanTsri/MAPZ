@@ -1,0 +1,173 @@
+@startuml
+title Tempo Metrics — Final Domain Model
+skinparam classAttributeIconSize 0
+hide empty members
+
+enum SessionStatus {
+  DRAFT
+  SCHEDULED
+  PREPARING
+  MEASURING
+  CHECKING
+  SYNCING
+  PENDING_SYNC
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum SyncStatus {
+  LOCAL_ONLY
+  QUEUED
+  SYNCED
+}
+
+enum SensorStatus {
+  DISCONNECTED
+  CONNECTING
+  READY
+  TIMEOUT
+}
+
+enum AthleteStatus {
+  ACTIVE
+  INJURED
+  INACTIVE
+}
+
+abstract class User {
+  # id: UUID
+  # email: String
+  # fullName: String
+  + authenticate(email: String): SessionToken
+  + updateEmail(email: String): void
+}
+
+class Coach {
+  - coachCode: String
+  - active: Boolean
+  - teamsCreated: Integer
+  + createTeam(name: String): Team
+  + exportAnalytics(team: Team): File
+}
+
+class Athlete {
+  - athleteCode: String
+  - birthDate: Date
+  - participationStatus: AthleteStatus
+  + viewResults(): List<Result>
+  + updateProfile(fullName: String): void
+}
+
+class Team {
+  - id: UUID
+  - name: String
+  - coachId: UUID
+  - createdAt: DateTime
+  + rename(name: String): void
+  + addPlayer(player: Player): void
+}
+
+class Player {
+  - id: UUID
+  - teamId: UUID
+  - fullName: String
+  - jerseyNumber: Integer
+  - externalCode: String
+  + updateData(data: PlayerData): void
+  + changeTeam(team: Team): void
+}
+
+class TrainingSession {
+  - id: UUID
+  - teamId: UUID
+  - testType: String
+  - startedAt: DateTime
+  - status: SessionStatus
+  - attempts: Integer
+  + schedule(): void
+  + start(startedAt: DateTime): void
+  + prepareSensor(): void
+  + onSensorReady(): void
+  + startMeasurement(): void
+  + stopMeasurement(): void
+  + updateSensorStatus(status: SensorStatus): void
+  + recordResult(result: Result): void
+  + rejectMeasurement(): void
+  + confirmResults(): void
+  + pause(): void
+  + resume(): void
+  + cancel(): void
+  + cancelWithoutResults(): void
+  + archive(): void
+}
+
+class Result {
+  - id: UUID
+  - sessionId: UUID
+  - playerId: UUID
+  - fullTime: Decimal
+  - gates: List<Decimal>
+  - isBest: Boolean
+  - syncStatus: SyncStatus
+  + initDraft(sessionId: UUID, playerId: UUID): void
+  + recordMeasurement(fullTime: Decimal, gates: List<Decimal>): void
+  + finalize(isBest: Boolean): void
+  + validate(): Boolean
+  + averageGateSplit(): Decimal
+}
+
+class BluetoothSensor {
+  - id: String
+  - deviceName: String
+  - connectionStatus: SensorStatus
+  + connect(): Boolean
+  + readMeasurement(): Decimal
+  + retryMeasurement(): Decimal
+  + disconnect(): void
+}
+
+class SyncManager {
+  - queueSize: Integer
+  - online: Boolean
+  - isSyncing: Boolean
+  + enqueue(payload: Json): void
+  + flush(): Integer
+  + onSyncTimeout(): void
+  + onConnectionRestored(): void
+  + confirmSync(): void
+}
+
+class LocalStore {
+  - storageKey: String
+  - queueKey: String
+  - cachedCount: Integer
+  + getSession(sessionId: UUID): TrainingSession
+  + getPlayer(playerId: UUID): Player
+  + saveResult(result: Result): void
+  + getQueue(): List<Json>
+  + markSynced(ids: List<UUID>): void
+}
+
+interface Syncable {
+  + buildPayload(): Json
+  + markSynced(): void
+}
+
+User <|-- Coach
+User <|-- Athlete
+Coach "1" -- "0..*" Team : manages
+Team "0..1" o-- "0..*" Player : roster
+Team "1" -- "0..*" TrainingSession : conducts
+TrainingSession "1" *-- "0..*" Result : contains
+Athlete "0..1" -- "0..1" Player : linkedProfile
+Player "1" -- "0..*" Result : achieves
+BluetoothSensor "0..1" -- "0..*" Result : measures
+TrainingSession "1" -- "1" SyncManager : syncsVia
+SyncManager "1" --> "1" LocalStore : persistsIn
+
+Team ..|> Syncable
+Player ..|> Syncable
+TrainingSession ..|> Syncable
+Result ..|> Syncable
+@enduml

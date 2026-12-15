@@ -21,7 +21,7 @@ services:
     environment:
       POSTGRES_DB: tempometrics
       POSTGRES_USER: tempo
-      POSTGRES_PASSWORD: ${TEMPO_DB_PASSWORD:-tempo_dev_only}
+      POSTGRES_PASSWORD: ${TEMPO_DB_PASSWORD:?Set TEMPO_DB_PASSWORD in environment}
     ports:
       - "5432:5432"
     volumes:

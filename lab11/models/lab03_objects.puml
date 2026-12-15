@@ -1,0 +1,53 @@
+@startuml
+title Tempo Metrics — Object Snapshot (15.10.2026)
+skinparam objectAttributeIconSize 0
+
+object "coachDemo : Coach" as coach {
+  id = "u-1001"
+  email = "coach@polissya.ztu.edu.ua"
+  fullName = "Oleksandr Kovalenko"
+  coachCode = "C-01"
+  active = true
+  teamsCreated = 2
+}
+
+object "teamDemo : Team" as team {
+  id = "t-204"
+  name = "FC Polissya U-19"
+  coachId = "u-1001"
+  createdAt = "2026-09-01T09:00"
+}
+
+object "playerDemo : Player" as player {
+  id = "p-017"
+  teamId = "t-204"
+  fullName = "Maksym Bondar"
+  jerseyNumber = 17
+  externalCode = "POL-017"
+}
+
+object "sessionDemo : TrainingSession" as session {
+  id = "s-301"
+  teamId = "t-204"
+  testType = "Sprint 30m (4 gates)"
+  startedAt = "2026-10-15T16:30"
+  status = COMPLETED
+  attempts = 1
+}
+
+object "resultDemo : Result" as result {
+  id = "r-880"
+  sessionId = "s-301"
+  playerId = "p-017"
+  fullTime = 3.94
+  gates = [1.10, 2.05, 2.99, 3.94]
+  isBest = true
+  syncStatus = SYNCED
+}
+
+coach -- team : manages
+team o-- player : roster
+team -- session : conducts
+session *-- result : contains
+player -- result : achieves
+@enduml

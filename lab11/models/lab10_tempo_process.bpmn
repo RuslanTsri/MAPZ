@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  id="Definitions_TempoMetrics"
+                  targetNamespace="http://tempometrics.ztu.edu.ua/bpmn">
+  <bpmn:collaboration id="Collab_TempoTesting">
+    <bpmn:participant id="Participant_Tempo" name="Tempo Metrics — Проведення спортивного тестування та синхронізація" processRef="Process_TempoTesting" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_TempoTesting" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_Coach" name="Тренер">
+        <bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SelectSession</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ConfirmResult</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_ValidResult</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ViewRankings</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Timeout</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Client" name="Мобільний клієнт (BLE + SyncManager)">
+        <bpmn:flowNodeRef>Task_ConnectBLE</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Timer_BleTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_MeasureTime</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_Online</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_EnqueueSync</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_ConnectionRestored</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_API" name="REST API сервера Житомирської політехніки">
+        <bpmn:flowNodeRef>Task_SaveToDB</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_ParallelSplit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_RecalcBest</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_AuditSync</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gw_ParallelJoin</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_1" name="Початок сесії">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_SelectSession" name="Відкрити сесію та обрати спортсмена">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:incoming>Flow_Retry</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="Task_ConnectBLE" name="Підключити Bluetooth-сенсор часу">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Timer_BleTimeout" name="Таймаут BLE (30 с)" attachedToRef="Task_ConnectBLE">
+      <bpmn:outgoing>Flow_BleTimeout</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerDef_1" />
+    </bpmn:boundaryEvent>
+    <bpmn:endEvent id="End_Timeout" name="Сесію призупинено (таймаут BLE)">
+      <bpmn:incoming>Flow_BleTimeout</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Task_MeasureTime" name="Зафіксувати fullTime та gates">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="Task_ConfirmResult" name="Перевірити та підтвердити результат">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gw_ValidResult" name="Результат валідний?">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+      <bpmn:outgoing>Flow_ValidYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_Retry</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="Gw_Online" name="REST API Політехніки доступний?">
+      <bpmn:incoming>Flow_ValidYes</bpmn:incoming>
+      <bpmn:outgoing>Flow_OnlineYes</bpmn:outgoing>
+      <bpmn:outgoing>Flow_OnlineNo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_EnqueueSync" name="Поставити результат у чергу SyncManager">
+      <bpmn:incoming>Flow_OnlineNo</bpmn:incoming>
+      <bpmn:outgoing>Flow_WaitNet</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="Event_ConnectionRestored" name="З'єднання відновлено">
+      <bpmn:incoming>Flow_WaitNet</bpmn:incoming>
+      <bpmn:outgoing>Flow_SyncRetry</bpmn:outgoing>
+      <bpmn:signalEventDefinition id="SignalDef_1" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="Task_SaveToDB" name="Зберегти Results у БД Політехніки">
+      <bpmn:incoming>Flow_OnlineYes</bpmn:incoming>
+      <bpmn:incoming>Flow_SyncRetry</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="Gw_ParallelSplit" name="Паралельна обробка">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1</bpmn:outgoing>
+      <bpmn:outgoing>Flow_P2</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:serviceTask id="Task_RecalcBest" name="Перерахувати is_best і рейтинги">
+      <bpmn:incoming>Flow_P1</bpmn:incoming>
+      <bpmn:outgoing>Flow_P1Join</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="Task_AuditSync" name="Надіслати підтвердження синхронізації">
+      <bpmn:incoming>Flow_P2</bpmn:incoming>
+      <bpmn:outgoing>Flow_P2Join</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="Gw_ParallelJoin" name="Синхронізація гілок">
+      <bpmn:incoming>Flow_P1Join</bpmn:incoming>
+      <bpmn:incoming>Flow_P2Join</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="Task_ViewRankings" name="Переглянути рейтинги / експортувати">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_1" name="Сесію завершено">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start_1" targetRef="Task_SelectSession" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Task_SelectSession" targetRef="Task_ConnectBLE" />
+    <bpmn:sequenceFlow id="Flow_BleTimeout" sourceRef="Timer_BleTimeout" targetRef="End_Timeout" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Task_ConnectBLE" targetRef="Task_MeasureTime" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Task_MeasureTime" targetRef="Task_ConfirmResult" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Task_ConfirmResult" targetRef="Gw_ValidResult" />
+    <bpmn:sequenceFlow id="Flow_Retry" name="Ні (відхилити, спроби &lt; 3)" sourceRef="Gw_ValidResult" targetRef="Task_SelectSession" />
+    <bpmn:sequenceFlow id="Flow_ValidYes" name="Так" sourceRef="Gw_ValidResult" targetRef="Gw_Online" />
+    <bpmn:sequenceFlow id="Flow_OnlineYes" name="Так" sourceRef="Gw_Online" targetRef="Task_SaveToDB" />
+    <bpmn:sequenceFlow id="Flow_OnlineNo" name="Ні (офлайн)" sourceRef="Gw_Online" targetRef="Task_EnqueueSync" />
+    <bpmn:sequenceFlow id="Flow_WaitNet" sourceRef="Task_EnqueueSync" targetRef="Event_ConnectionRestored" />
+    <bpmn:sequenceFlow id="Flow_SyncRetry" sourceRef="Event_ConnectionRestored" targetRef="Task_SaveToDB" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Task_SaveToDB" targetRef="Gw_ParallelSplit" />
+    <bpmn:sequenceFlow id="Flow_P1" sourceRef="Gw_ParallelSplit" targetRef="Task_RecalcBest" />
+    <bpmn:sequenceFlow id="Flow_P2" sourceRef="Gw_ParallelSplit" targetRef="Task_AuditSync" />
+    <bpmn:sequenceFlow id="Flow_P1Join" sourceRef="Task_RecalcBest" targetRef="Gw_ParallelJoin" />
+    <bpmn:sequenceFlow id="Flow_P2Join" sourceRef="Task_AuditSync" targetRef="Gw_ParallelJoin" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Gw_ParallelJoin" targetRef="Task_ViewRankings" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Task_ViewRankings" targetRef="End_1" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collab_TempoTesting">
+      <bpmndi:BPMNShape id="Participant_Tempo_di" bpmnElement="Participant_Tempo" isHorizontal="true">
+        <dc:Bounds x="160" y="80" width="1440" height="580" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Coach_di" bpmnElement="Lane_Coach" isHorizontal="true">
+        <dc:Bounds x="190" y="80" width="1410" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Client_di" bpmnElement="Lane_Client" isHorizontal="true">
+        <dc:Bounds x="190" y="260" width="1410" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_API_di" bpmnElement="Lane_API" isHorizontal="true">
+        <dc:Bounds x="190" y="440" width="1410" height="220" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_1_di" bpmnElement="Start_1">
+        <dc:Bounds x="232" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SelectSession_di" bpmnElement="Task_SelectSession">
+        <dc:Bounds x="310" y="130" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ConnectBLE_di" bpmnElement="Task_ConnectBLE">
+        <dc:Bounds x="310" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Timer_BleTimeout_di" bpmnElement="Timer_BleTimeout">
+        <dc:Bounds x="352" y="372" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Timeout_di" bpmnElement="End_Timeout">
+        <dc:Bounds x="352" y="92" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_MeasureTime_di" bpmnElement="Task_MeasureTime">
+        <dc:Bounds x="470" y="310" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ConfirmResult_di" bpmnElement="Task_ConfirmResult">
+        <dc:Bounds x="470" y="130" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_ValidResult_di" bpmnElement="Gw_ValidResult" isMarkerVisible="true">
+        <dc:Bounds x="645" y="145" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_Online_di" bpmnElement="Gw_Online" isMarkerVisible="true">
+        <dc:Bounds x="645" y="325" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_EnqueueSync_di" bpmnElement="Task_EnqueueSync">
+        <dc:Bounds x="750" y="310" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ConnectionRestored_di" bpmnElement="Event_ConnectionRestored">
+        <dc:Bounds x="922" y="332" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SaveToDB_di" bpmnElement="Task_SaveToDB">
+        <dc:Bounds x="880" y="510" width="130" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_ParallelSplit_di" bpmnElement="Gw_ParallelSplit">
+        <dc:Bounds x="1045" y="525" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RecalcBest_di" bpmnElement="Task_RecalcBest">
+        <dc:Bounds x="1130" y="455" width="130" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AuditSync_di" bpmnElement="Task_AuditSync">
+        <dc:Bounds x="1130" y="560" width="130" height="75" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gw_ParallelJoin_di" bpmnElement="Gw_ParallelJoin">
+        <dc:Bounds x="1295" y="525" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ViewRankings_di" bpmnElement="Task_ViewRankings">
+        <dc:Bounds x="1250" y="130" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_1_di" bpmnElement="End_1">
+        <dc:Bounds x="1442" y="152" width="36" height="36" />
+      </bpmndi:BPMNShape>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

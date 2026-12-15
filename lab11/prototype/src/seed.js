@@ -22,7 +22,7 @@ export function createSeedData() {
         title: 'Контрольний спринт 30м (зимовий збір)',
         testType: 'Спринт 30м (4 гейти)',
         date: '2026-12-03',
-        status: 'Завершена',
+        status: 'Completed',
         attempts: 3
       },
       {
@@ -31,7 +31,7 @@ export function createSeedData() {
         title: 'Тестування стартового прискорення',
         testType: 'Спринт 30м (4 гейти)',
         date: '2026-12-04',
-        status: 'Вимірювання',
+        status: 'Measuring',
         attempts: 1
       }
     ],

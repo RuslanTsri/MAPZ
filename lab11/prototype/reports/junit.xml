@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="ТК-01 Успішний шлях до завершення (T1,T4,T6,T7,T9,T15,T16)" time="0.002080" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-02 Офлайн таймаут і відновлення (T11,T12,T15)" time="0.000224" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-03 Пауза та відновлення через H* (T13,T14)" time="0.000150" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-04 Скасування до старту (T2,T5)" time="0.000139" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-05 Повторний вимір після відхилення (T7,T8,T7,T9)" time="0.000174" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-06 Guard attempts &lt; 3: межа 2 &lt; 3 дозволено" time="0.000122" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-07 Guard attempts &lt; 3: межа 3 &lt; 3 заборонено" time="0.000242" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-08 Помилковий перехід: start із Draft без createSession" time="0.000437" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-09 Внутрішня дія updateSensorStatus не змінює стан" time="0.000222" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-10 Негативний: recordResult у Підготовці" time="0.000240" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-11 Негативний: pause у Завершена" time="0.000174" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-12 Негативний: confirmSync у ОчікуєСинхронізації" time="0.000150" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-13 Скасування з Чернетки (T3 scenario alt -> T2)" time="0.000098" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="ТК-14 Негативний: confirmResults без валідного результату / cancelWithoutResults з результатом" time="0.000160" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="Доменний інваріант Result: fullTime>0 та gates>=0" time="0.001549" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\lab10.test.mjs"/>
+	<testcase name="UC1: Вхід через Email (Тренер та Спортсмен)" time="0.004056" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC2: Керування командами (CRUD)" time="0.000608" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC3 + UC4: Імпорт списку гравців із CSV з валідацією рядків" time="0.001958" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC3 + UC5: Імпорт списку гравців із XLSX" time="0.037298" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC6 + UC7 + UC8: Створення сесії, симуляція Bluetooth-сенсора, підтвердження та is_best" time="0.000750" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC7 (альтернативний потік): Відхилення некоректного виміру та ліміт 3 спроб" time="0.000342" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC9 + UC10: Командні та загальні рейтинги + експорт аналітики (CSV/JSON)" time="0.000700" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC11: Офлайн-черга SyncManager та синхронізація з REST API Політехніки" time="0.000379" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="UC12: Перевірка та застосування OTA-оновлень Expo Updates" time="0.000318" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="Інваріанти (Z/VDM-SL/Alloy): fullTime > 0, унікальність is_best та блокування завершеної сесії" time="0.000569" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<testcase name="SyncManager: підписка subscribe() та getPendingCount()" time="0.000309" classname="test" file="E:\1_ZHTDU\Моделювання та аналіз ПЗ\mapz\lab11\prototype\tests\uc.test.mjs"/>
+	<!-- tests 26 -->
+	<!-- suites 0 -->
+	<!-- pass 26 -->
+	<!-- fail 0 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 0 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 147.8249 -->
+</testsuites>
