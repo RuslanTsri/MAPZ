@@ -163,7 +163,7 @@ fact Fairness {
   always (TrainingSession.status = Draft => eventually schedule)
   always (TrainingSession.status = Scheduled => eventually startSession)
   always (TrainingSession.status = Preparing => eventually onSensorReady)
-  always (TrainingSession.status = Measuring => eventually (recordResult or pauseSession))
+  always (TrainingSession.status = Measuring => eventually recordResult)
   always (TrainingSession.status = Paused => eventually resumeSession)
   always (TrainingSession.status = Checking => eventually (confirmResults or cancelWithoutResults))
   always (TrainingSession.status = PendingSync => eventually onConnectionRestored)
