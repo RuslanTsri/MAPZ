@@ -1,131 +1,77 @@
-﻿# Лабораторна робота №11. Прототип, тестування та розгортання Tempo Metrics
+﻿# Лабораторна робота №11. Генерування коду з моделей за допомогою ШІ-агента, тестування та конвеєр CI/CD (Tempo Metrics)
 
-**Студент:** Цимбалюк Руслан Іванович  
-**Група:** ІПЗ-23-4  
-**Предметна область:** Tempo Metrics (кросплатформний застосунок для спортивних тестувань, REST API сервера Житомирської політехніки)
+**Студент:** Цимбалюк Руслан Іванович · **Група:** ІПЗ-23-4 · **Предметна область:** **Tempo Metrics**  
+**Відеозахист:** `[ДОДАТИ ПОСИЛАННЯ НА ВІДЕОЗАХИСТ ПЕРЕД ПОДАННЯМ]`
 
 ## 1. Мета
-Реалізувати робочий прототип системи **Tempo Metrics** за моделями ЛР №1-10, покрити UC1-UC12 і тест-кейси ЛР10 автотестами, підготувати трасування «модель -> код -> тест», Docker/CI конфігурацію та звіт.
+Вивести програмну реалізацію системи **Tempo Metrics** на Java 21 безпосередньо з діаграм класів і станів (Лаб. 2, 5), перетворити тест-кейси Лаб. 10 (`ТК-01`–`ТК-14`) на автоматизовані тести JUnit 5 із перевіркою інваріантів (Лаб. 7–8), налаштувати багатоетапне збирання Docker із PostgreSQL, конвеєр GitLab CI/CD (`build`, `test` зі звітом JUnit і покриттям JaCoCo, `deploy`) та зафіксувати наскрізну простежуваність і протокол використання ШІ.
 
-## 2. Моделі як джерело істини (lab11/models)
-У `lab11/models/` винесені копії ключових артефактів:
-- ЛР1: `lab01_usecase.puml/.svg` (UC1-UC12, актори).
-- ЛР2: `lab02_classes.puml/.svg` (класи `TrainingSession`, `Result`, `Player`, `Team`, `BluetoothSensor`, `SyncManager` тощо).
-- ЛР5: `lab05_training_session_state.puml/.svg` (стани/переходи T1-T16, guard `attempts < 3`, H*).
-- ЛР7: `lab07_spec_Z.txt`, `lab07_spec_vdmsl.vdmsl` (інваріанти).
-- ЛР8: `lab08_static.als`, `lab08_dynamic.als` (Alloy-модель).
-- ЛР9: C4/component/deployment + `ADR-001_ztu_rest_api.md` (рішення про REST API Житомирської політехніки).
-- ЛР10: `lab10_test_cases.csv`, `lab10_bpmn_*.bpmn`, `lab10_risk_table.csv` (тест-кейси ТК-01..ТК-14).
+## 2. Вихідні моделі (`models/`) та правила для ШІ-агента (`AGENTS.md`)
+У каталозі [models/](models/) зібрано узгоджені вихідні артефакти предметної області **Tempo Metrics**:
+- Діаграма класів: [models/lab02_classes.puml](models/lab02_classes.puml) (`User`, `Coach`, `Athlete`, `Team`, `Player`, `TrainingSession`, `Result`, `BluetoothSensor`, `SyncManager`, `LocalStore`, `Syncable`).
+- Діаграма станів: [models/lab05_training_session_state.puml](models/lab05_training_session_state.puml) та нумерована [models/lab10_states_numbered.puml](models/lab10_states_numbered.puml) (`T1`–`T16`, `I1`, `H*`).
+- Формальні специфікації та інваріанти: [models/lab07_spec_z.txt](models/lab07_spec_z.txt), [models/lab07_spec.vdmsl](models/lab07_spec.vdmsl), [models/lab08_static.als](models/lab08_static.als), [models/lab08_dynamic.als](models/lab08_dynamic.als).
+- Архітектура та тест-кейси: [models/lab09_containers.puml](models/lab09_containers.puml), [models/ADR-001_ztu_rest_api.md](models/ADR-001_ztu_rest_api.md), [models/lab10_tempo_process.bpmn](models/lab10_tempo_process.bpmn), [models/lab10_test_cases.csv](models/lab10_test_cases.csv).
 
-## 3. Структура lab11
-```text
-lab11/
-  .gitlab-ci.yml
-  docs/
-    ai_protocol.md
-    traceability.md
-    model_changes.md
-  lab11_deployment.puml
-  lab11_deployment.svg
-  lab11_report.md
-  models/...
-  prototype/
-    Dockerfile
-    docker-compose.yml
-    index.html
-    styles.css
-    package.json
-    scripts/lcov-to-cobertura.mjs
-    src/domain.js
-    src/store.js
-    src/importers.js
-    src/syncManager.js
-    src/seed.js
-    src/app.js
-    samples/players_polissya.csv
-    samples/players_polissya.xlsx
-    tests/uc.test.mjs
-    tests/lab10.test.mjs
-```
+Правила генерування та перевірки перед комітом зафіксовано в [AGENTS.md](AGENTS.md).
 
-## 4. Реалізація (зв'язок з моделями)
-- `src/domain.js` — явний доменний шар, виведений з ЛР2/ЛР5: `SessionStatus`, `TRANSITIONS T1-T16`, `TrainingSessionStateMachine.canTransition/transition` (guard `attempts < 3`, H*), `ResultEntity` (інваріанти `fullTime>0`, `gates>=0`).
-- `src/store.js` — застосунковий сервіс/LocalStore: UC1-UC12, валідація, `is_best`, offline-позначки `LOCAL_ONLY/QUEUED/SYNCED`, OTA manifest/check/apply.
-- `src/importers.js` — UC3-UC5 CSV/XLSX (ZIP+XML парсер без сторонніх залежностей) + валідація рядків.
-- `src/syncManager.js` — UC11 SyncManager/очереджувач з адаптером сховища (localStorage/MemoryStorage) і мок-викликом REST API `https://api.tempo.ztu.edu.ua/v1/sync`.
-- `src/app.js` + `index.html` + `styles.css` — статичний веб-UI (GitHub Pages/Vercel friendly), який демонструє UC1-UC12 вручну.
+## 3. Реалізація доменної моделі та машини станів (Java 21)
+З моделей [lab02_classes.puml](models/lab02_classes.puml) та [lab05_training_session_state.puml](models/lab05_training_session_state.puml) згенеровано проєкт Maven (`ua.ztu.mapz:tempo-metrics:1.0.0`, [pom.xml](pom.xml)):
+- **Доменна модель (`ua.ztu.mapz.tempometrics.domain`):**
+  - Переліки [SessionStatus](src/main/java/ua/ztu/mapz/tempometrics/domain/SessionStatus.java), [SessionEvent](src/main/java/ua/ztu/mapz/tempometrics/domain/SessionEvent.java), [SyncStatus](src/main/java/ua/ztu/mapz/tempometrics/domain/SyncStatus.java), [SensorStatus](src/main/java/ua/ztu/mapz/tempometrics/domain/SensorStatus.java), [AthleteStatus](src/main/java/ua/ztu/mapz/tempometrics/domain/AthleteStatus.java).
+  - Класи [User](src/main/java/ua/ztu/mapz/tempometrics/domain/User.java), [Coach](src/main/java/ua/ztu/mapz/tempometrics/domain/Coach.java), [Athlete](src/main/java/ua/ztu/mapz/tempometrics/domain/Athlete.java), [Team](src/main/java/ua/ztu/mapz/tempometrics/domain/Team.java), [Player](src/main/java/ua/ztu/mapz/tempometrics/domain/Player.java), [Result](src/main/java/ua/ztu/mapz/tempometrics/domain/Result.java), [BluetoothSensor](src/main/java/ua/ztu/mapz/tempometrics/domain/BluetoothSensor.java), [LocalStore](src/main/java/ua/ztu/mapz/tempometrics/domain/LocalStore.java), [SyncManager](src/main/java/ua/ztu/mapz/tempometrics/domain/SyncManager.java), інтерфейс [Syncable](src/main/java/ua/ztu/mapz/tempometrics/domain/Syncable.java).
+  - Машина станів [TrainingSession](src/main/java/ua/ztu/mapz/tempometrics/domain/TrainingSession.java): реалізує переходи `T1`–`T16`, внутрішній перехід `I1` (без виклику `entry`/`exit`), глибоку історію `H*` (`PAUSE` → `RESUME`), лічильник спроб `attempts < 3`, унікальність `isBest` та викидає [TransitionRejectedException](src/main/java/ua/ztu/mapz/tempometrics/domain/TransitionRejectedException.java) на прихованих шляхах.
+- **Серверний контейнер (`ua.ztu.mapz.tempometrics.app`):**
+  - [TempoMetricsApp](src/main/java/ua/ztu/mapz/tempometrics/app/TempoMetricsApp.java) надає HTTP-ендпоінти `/health`, `POST /sessions/{id}/{event}`, `GET /sessions/{id}` із журналюванням у пам'яті або в PostgreSQL через [JdbcSessionEventLog](src/main/java/ua/ztu/mapz/tempometrics/app/JdbcSessionEventLog.java).
+- **Додатковий UI веб-прототип:** [lab11/prototype/](prototype/index.html) (`node --test tests/uc.test.mjs`, 11/11 тестів пройдено).
 
-## 5. Таблиця UC/API/статус
+## 4. Автоматизовані тести JUnit 5 та покриття JaCoCo
+Тест-кейси Лаб. 10 ([models/lab10_test_cases.csv](models/lab10_test_cases.csv)) реалізовано на JUnit 5:
+- [TrainingSessionStateMachineTest.java](src/test/java/ua/ztu/mapz/tempometrics/domain/TrainingSessionStateMachineTest.java):
+  - `ТК-01`–`ТК-09`, `ТК-13` із анотаціями `@DisplayName("ТК-NN …")`;
+  - `@ParameterizedTest` (`@MethodSource("hiddenPathCases")`) для негативних тестів прихованих шляхів (`ТК-10`, `ТК-11`, `ТК-12`, `ТК-14` та додаткові заборонені переходи).
+- [TempoMetricsInvariantsTest.java](src/test/java/ua/ztu/mapz/tempometrics/domain/TempoMetricsInvariantsTest.java):
+  - перевірка інваріанта БП2 (`fullTime > 0`, `gates.size() <= 8`);
+  - перевірка унікальності `isBest` при однаковому часі (контрприклад Alloy `DistinctTimesInSession`);
+  - перевірка інваріанта Z (`status = COMPLETED => всі результати SYNCED`);
+  - перевірка поведінки сутностей `Coach`, `Team`, `Player`, `Athlete`, `BluetoothSensor`.
 
-| UC | Сценарій | Реалізація | API (модель) | Статус |
-|---|---|---|---|---|
-| UC1 | Вхід через Email | `store.loginWithEmail()` | `POST /api/auth/email` | Реалізовано |
-| UC2 | Керування командами | `createTeam/updateTeam/deleteTeam()` | `POST/PUT/DELETE /api/teams` | Реалізовано |
-| UC3 | Імпорт списку гравців | `validatePlayerImportRows()+commitImportedPlayers()` | `POST /api/players/import` | Реалізовано |
-| UC4 | Імпорт CSV | `parseCsvRows()` + sample CSV | `POST /api/players/import` | Реалізовано |
-| UC5 | Імпорт XLSX | `parseXlsxRows()` (ZIP+XML) + sample XLSX | `POST /api/players/import` | Реалізовано |
-| UC6 | Створення сесії | `createSession()` | `POST /api/sessions` | Реалізовано |
-| UC7 | Провести тестування | `simulateBluetoothMeasurement()/reject.../pause/resume` | `POST /api/results` | Реалізовано (мок BLE) |
-| UC8 | Зареєструвати результат | `confirmPendingMeasurement()`, `fullTime/gates/is_best` | `POST /api/results` | Реалізовано |
-| UC9 | Рейтинги | `getRankings()` | `GET /api/analytics` | Реалізовано |
-| UC10 | Експорт аналітики | `exportAnalytics()` CSV/JSON | `GET /api/analytics/export` | Реалізовано |
-| UC11 | Синхронізація REST API ЖП | `SyncManager.enqueue/flush/onConnectionRestored` | `POST /api/sync` | Реалізовано (мок API) |
-| UC12 | OTA Expo Updates | `checkOtaUpdates/applyOtaUpdate()` | `GET /api/ota/manifest` | Реалізовано (мок OTA) |
+Звіт покриття коду формується плагіном `jacoco-maven-plugin` (`mvn verify` → `target/site/jacoco/jacoco.csv`).
 
-## 6. Трасування модель -> код -> тест
-Повна таблиця: [`docs/traceability.md`](docs/traceability.md).
+## 5. Контейнеризація Docker Compose та конвеєр CI/CD
+- Багатоетапний [Dockerfile](Dockerfile): етап `build` (`maven:3.9-eclipse-temurin-21`) компілює та пакує `tempo-metrics.jar`, етап запуску (`eclipse-temurin:21-jre-alpine`) запускає сервіс із `HEALTHCHECK` на `/health`.
+- [docker-compose.yml](docker-compose.yml): 2 сервіси за C4-діаграмою контейнерів ([models/lab09_containers.puml](models/lab09_containers.puml)) — `db` (`postgres:16-alpine` з healthcheck `pg_isready`) та `app` (`tempo-metrics`, порт `8080`).
+- Конвеєр [../.gitlab-ci.yml](../.gitlab-ci.yml) на `git.ztu.edu.ua`:
+  - `build`: `mvn compile`;
+  - `test`: `mvn verify` зі збереженням артефактів JUnit (`target/surefire-reports/TEST-*.xml`) і покриття JaCoCo (`target/site/jacoco/`);
+  - `deploy_review`: `docker compose up -d --build` + димовий тест `/health` та `POST /sessions/s1/SCHEDULE` → `SCHEDULED`.
 
-Ключові приклади:
-- Lab01 UC1-UC12 -> `store.js/importers.js/syncManager.js` -> `tests/uc.test.mjs`.
-- Lab02/Lab05 `TrainingSession`/T1-T16/guard attempts<3/H* -> `src/domain.js` -> `tests/lab10.test.mjs` (ТК-01..ТК-14).
-- Lab07/Lab08 інваріанти (`fullTime>0`, один `is_best`, не вимірювати завершену) -> `domain.js/store.js` -> `tests/uc.test.mjs` + `tests/lab10.test.mjs`.
-- Lab09/ADR-001 REST API ЖП + offline-first -> `syncManager.js/store.js` -> UC11 тест.
+## 6. Таблиця наскрізної простежуваності «модель → код → тест»
 
-## 7. Тестування (Lab10 -> автотести)
+| Елемент моделі (`models/`) | Елемент коду (`src/main/java/...`) | Тест JUnit 5 (`src/test/java/...`) | Етап CI/CD |
+|---|---|---|---|
+| `T1`, `T2`, `T4`, `T6`, `T7`, `T9`, `T15`, `T16` (`lab05`, `lab10`) | `TrainingSession.fire(...)` (`DRAFT` → `ARCHIVED`) | `ТК-01` (`tk01FullHappyPath`) | `test` |
+| `T11`, `T12` (`Syncing ↔ PendingSync`) | `SyncManager.enqueue()`, `flush()`, `onSyncTimeout()` | `ТК-02` (`tk02OfflineQueueAndRestore`) | `test` |
+| `T13`, `T14` (глибока історія `H*`) | `TrainingSession.historyState`, `PAUSE`, `RESUME` | `ТК-03` (`tk03PauseAndResumeDeepHistory`) | `test` |
+| `T3`, `T5` (`Draft/Scheduled → Cancelled`) | `TrainingSession.handleDraft()`, `handleScheduled()` | `ТК-04`, `ТК-13` | `test` |
+| `T8 [attempts < 3]`, `T10` (`>= 3`) | `TrainingSession.handleChecking()`, `MAX_ATTEMPTS = 3` | `ТК-05`, `ТК-06`, `ТК-07` | `test` |
+| `T4 [team != null && testType != ""]` | Перевірка у `TrainingSession.handleScheduled()` | `ТК-08` (`tk08StartRejectedWithoutTeam`) | `test` |
+| `I1 updateSensorStatus(status)` | `TrainingSession.handleMeasuring()` без `entry`/`exit` | `ТК-09` (`tk09InternalTransitionUpdateSensorStatus`) | `test` |
+| Приховані шляхи (`Preparing`, `Completed`, `PendingSync`, `Syncing`) | `TransitionRejectedException` у `TrainingSession.reject()` | `ТК-10`–`ТК-12`, `ТК-14` (`hiddenPathsAreRejected`) | `test` |
+| Інваріант Z/VDM-SL: `fullTime > 0`, `gates <= 8` | `Result.recordMeasurement()`, `validate()` | `resultMeasurementBoundsInvariant` | `test` |
+| Інваріант Alloy `DistinctTimesInSession` / `isBest` | `TrainingSession.recalculateIsBestForPlayer()` | `uniqueIsBestEvenOnTie` | `test` |
+| Інваріант Z: `COMPLETED ⇒ all SYNCED` | `TrainingSession.handleSyncing()` (`CONFIRM_SYNC`) | `completedSessionMeansAllResultsSynced` | `test` |
+| Класи `Coach`, `Team`, `Player`, `Athlete`, `BluetoothSensor` | Відповідні класи в `domain/` | `domainEntitiesBehavior` | `test` |
+| C4-контейнери та `lab03_deployment.puml` | `TempoMetricsApp`, `JdbcSessionEventLog`, `Dockerfile`, `docker-compose.yml` | Димовий тест `POST /sessions/s1/SCHEDULE` | `deploy_review` |
 
-Команди:
-```bash
-cd lab11/prototype
-npm test
-npm run test:junit
-npm run test:coverage
-```
+## 7. Протокол використання ШІ
 
-Фактичний результат (локально): **26 tests, 26 pass, 0 fail**.
-- `tests/uc.test.mjs` — 11 тестів (UC1-UC12 + інваріанти + SyncManager subscribe).
-- `tests/lab10.test.mjs` — 15 тестів (ТК-01..ТК-14 + доменний інваріант Result).
+| № | Завдання до ШІ | Результат генерації | Ручна перевірка та виправлені дефекти |
+|---|---|---|---|
+| 1 | Генерація каркаса доменних класів Java 21 за `lab02_classes.puml` | Класи `User`, `Coach`, `Athlete`, `Team`, `Player`, `Result`, `BluetoothSensor`, `SyncManager`, `LocalStore` | Додано перевірки інваріантів `fullTime > 0` і `gates.size() <= 8` у `Result.recordMeasurement()` |
+| 2 | Реалізація машини станів `TrainingSession` (`T1`–`T16`, `I1`, `H*`) | Метод `fire(SessionEvent, Object)` і обробники станів | Виправлено облік `measuringEntryCount` при `I1`, щоб внутрішній перехід не викликав `entry`/`exit`; додано прапорець `marked` для унікальності `isBest` |
+| 3 | Перетворення `lab10_test_cases.csv` на JUnit 5 тести | `TrainingSessionStateMachineTest` і `TempoMetricsInvariantsTest` | Звірено всі `@DisplayName("ТК-NN …")` із таблицею `ТК-01`–`ТК-14` та додано параметризований тест прихованих шляхів |
+| 4 | Налаштування Maven, JaCoCo, Docker та `.gitlab-ci.yml` | `pom.xml`, `Dockerfile`, `docker-compose.yml`, `.gitlab-ci.yml` | Перевірено компіляцію всіх 21 файлів Java (`javac`) і узгоджено димовий тест у `deploy_review` з ендпоінтом `/sessions/s1/SCHEDULE` |
 
-JUnit XML: `prototype/reports/junit.xml` (генерується `npm run test:junit` / CI).  
-Coverage (node experimental): `prototype/reports/lcov.info`, `prototype/reports/cobertura-coverage.xml` (генерується `npm run test:coverage` / CI).  
-Локальний coverage summary: **93.84% lines, 73.25% branch, 92.41% funcs** (all files).
-
-## 8. Docker / Docker Compose
-- `prototype/Dockerfile` — Nginx static image для прототипу.
-- `prototype/docker-compose.yml` — запуск на `http://localhost:8088`.
-
-Команди:
-```bash
-cd lab11/prototype
-docker compose up --build
-```
-
-## 9. CI/CD (GitLab, build/test/deploy)
-Файл: `lab11/.gitlab-ci.yml`.
-
-| Stage | Що робить | Артефакти |
-|---|---|---|
-| build | `node --check` для `domain/store/importers/syncManager/seed/app` | - |
-| test | `node --test` з JUnit + lcov + cobertura conversion | `reports/junit.xml`, `reports/lcov.info`, `reports/cobertura-coverage.xml`, GitLab JUnit+coverage report |
-| deploy (`pages`) | копіює `lab11/prototype` у `public/` для GitLab Pages (тільки default branch) | `public/` |
-
-Примітка: реальний запуск pipeline потребує репозиторію на `git.ztu.edu.ua` і runner (див. методичку). У цьому середовищі pipeline не запускався віддалено.
-
-## 10. Протокол використання ШІ
-Детально: [`docs/ai_protocol.md`](docs/ai_protocol.md).  
-Коротко: ШІ використано для аналізу заувачень, трасування моделей у код/тести, генерації CI/документів; результати перевірені локальними тестами та ручною звіркою з UC/ТК.
-
-## 11. Розбіжності модель -> код
-Детально: [`docs/model_changes.md`](docs/model_changes.md). Основні: `isBest` vs `is_best`, спрощений UI-стан після 3 спроб vs повний guard у domain state machine, мок REST/OTA/BLE.
-
-## 12. Результат
-Прототип Tempo Metrics реалізує UC1-UC12, має автотести UC + ТК-01..ТК-14, JUnit/coverage артефакти, traceability, AI protocol, Docker і GitLab CI конфігурацію. Матеріали готові до розміщення в репозиторії `git.ztu.edu.ua` і запуску pipeline.
+## 8. Висновки
+Повторно виконано Лабораторну роботу №11 у суворій відповідності до моделей: прибрано сторонні матеріали, створено каталог `models/`, реалізовано доменну модель і машину станів `TrainingSession` на Java 21, перетворено всі 14 тест-кейсів `ТК-01`–`ТК-14` та інваріанти на тести JUnit 5 із покриттям JaCoCo, налаштовано Docker Compose (`app` + `PostgreSQL`) і конвеєр GitLab CI/CD (`build` → `test` → `deploy_review`), а також задокументовано простежуваність і протокол ШІ.
