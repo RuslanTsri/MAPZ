@@ -5,7 +5,7 @@ import { TrainingSessionStateMachine, SessionStatus, ResultEntity } from '../src
 function driveTo(state) {
   const sm = new TrainingSessionStateMachine();
   if (state === SessionStatus.DRAFT) return sm;
-  sm.transition('createSession'); // T1
+  sm.schedule(); // T2 (T1 is creation -> Draft)
   if (state === SessionStatus.SCHEDULED) return sm;
   if (state === SessionStatus.CANCELLED) { sm.transition('cancel'); return sm; }
   sm.transition('start'); // T4
@@ -19,7 +19,7 @@ function driveTo(state) {
 
 test('ТК-01 Успішний шлях до завершення (T1,T4,T6,T7,T9,T15,T16)', () => {
   const sm = new TrainingSessionStateMachine();
-  assert.equal(sm.transition('createSession').id, 'T1');
+  assert.equal(sm.schedule().id, 'T2');
   assert.equal(sm.transition('start').id, 'T4');
   assert.equal(sm.transition('onSensorReady').id, 'T6');
   assert.equal(sm.transition('recordResult').id, 'T7');
@@ -53,7 +53,7 @@ test('ТК-03 Пауза та відновлення через H* (T13,T14)', (
 
 test('ТК-04 Скасування до старту (T2,T5)', () => {
   const sm = new TrainingSessionStateMachine();
-  sm.transition('createSession');
+  sm.schedule();
   assert.equal(sm.transition('cancel').id, 'T5');
   assert.equal(sm.status, SessionStatus.CANCELLED);
 });
@@ -119,7 +119,7 @@ test('ТК-12 Негативний: confirmSync у ОчікуєСинхроні�
 
 test('ТК-13 Скасування з Чернетки (T3 scenario alt -> T2)', () => {
   const sm = new TrainingSessionStateMachine();
-  assert.equal(sm.transition('cancel').id, 'T2');
+  assert.equal(sm.transition('cancel').id, 'T3');
   assert.equal(sm.status, SessionStatus.CANCELLED);
 });
 

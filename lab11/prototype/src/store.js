@@ -152,8 +152,9 @@ export class TempoMetricsApp {
       title: cleanTitle,
       testType: String(testType || 'Спринт 30м (4 гейти)').trim(),
       date: date || new Date().toISOString().slice(0, 10),
-      status: SessionStatus.SCHEDULED, // Lab05: Draft->Вимірювання (createSession)
-      attempts: 0
+      status: SessionStatus.SCHEDULED, // T1+T2: Draft -> Scheduled (schedule())
+      attempts: 0,
+      historyState: null
     };
     this.state.sessions.push(session);
     this._saveState();

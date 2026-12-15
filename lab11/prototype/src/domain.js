@@ -39,21 +39,21 @@ export const AthleteStatus = Object.freeze({
   INACTIVE: 'INACTIVE'
 });
 
-// Lab02/Lab05 transitions for TrainingSession (T1-T16)
+// Lab02/Lab05 transitions for TrainingSession (T1-T16, aligned with state diagram)
 export const TRANSITIONS = Object.freeze([
-  { id: 'T1', from: SessionStatus.DRAFT, event: 'createSession', to: SessionStatus.SCHEDULED },
-  { id: 'T2', from: SessionStatus.DRAFT, event: 'cancel', to: SessionStatus.CANCELLED },
-  { id: 'T3', from: SessionStatus.SCHEDULED, event: 'edit', to: SessionStatus.SCHEDULED, guard: 'дані валідні' },
-  { id: 'T4', from: SessionStatus.SCHEDULED, event: 'start', to: SessionStatus.PREPARING },
+  { id: 'T1', from: null, event: 'create', to: SessionStatus.DRAFT, note: 'initial creation [*] -> Draft' },
+  { id: 'T2', from: SessionStatus.DRAFT, event: 'schedule', to: SessionStatus.SCHEDULED },
+  { id: 'T3', from: SessionStatus.DRAFT, event: 'cancel', to: SessionStatus.CANCELLED },
+  { id: 'T4', from: SessionStatus.SCHEDULED, event: 'start', to: SessionStatus.PREPARING, guard: "team != null && testType != ''" },
   { id: 'T5', from: SessionStatus.SCHEDULED, event: 'cancel', to: SessionStatus.CANCELLED },
   { id: 'T6', from: SessionStatus.PREPARING, event: 'onSensorReady', to: SessionStatus.MEASURING },
   { id: 'T7', from: SessionStatus.MEASURING, event: 'recordResult', to: SessionStatus.CHECKING },
   { id: 'T8', from: SessionStatus.CHECKING, event: 'rejectMeasurement', to: SessionStatus.MEASURING, guard: 'attempts < 3' },
-  { id: 'T9', from: SessionStatus.CHECKING, event: 'confirmResults', to: SessionStatus.SYNCING, guard: 'є валідний результат' },
-  { id: 'T10', from: SessionStatus.CHECKING, event: 'cancelWithoutResults', to: SessionStatus.CANCELLED, guard: 'спроби >= 3' },
+  { id: 'T9', from: SessionStatus.CHECKING, event: 'confirmResults', to: SessionStatus.SYNCING, guard: 'hasValidResult == true' },
+  { id: 'T10', from: SessionStatus.CHECKING, event: 'cancelWithoutResults', to: SessionStatus.CANCELLED, guard: 'attempts >= 3 && !hasValidResult' },
   { id: 'T11', from: SessionStatus.SYNCING, event: 'onSyncTimeout', to: SessionStatus.PENDING_SYNC },
   { id: 'T12', from: SessionStatus.PENDING_SYNC, event: 'onConnectionRestored', to: SessionStatus.SYNCING },
-  { id: 'T13', from: [SessionStatus.MEASURING, SessionStatus.CHECKING], event: 'pause', to: SessionStatus.PAUSED },
+  { id: 'T13', from: SessionStatus.MEASURING, event: 'pause', to: SessionStatus.PAUSED },
   { id: 'T14', from: SessionStatus.PAUSED, event: 'resume', to: 'H*' },
   { id: 'T15', from: SessionStatus.SYNCING, event: 'confirmSync', to: SessionStatus.COMPLETED },
   { id: 'T16', from: SessionStatus.COMPLETED, event: 'archive', to: SessionStatus.COMPLETED }
@@ -280,7 +280,7 @@ export class TrainingSession extends Syncable {
     return { id: t.id, to: this.status };
   }
 
-  schedule() { return this.transition('createSession'); }
+  schedule() { return this.transition('schedule'); }
   start(startedAt = new Date().toISOString()) { this.startedAt = startedAt; return this.transition('start'); }
   prepareSensor() { this.sensorStatus = SensorStatus.CONNECTING; }
   onSensorReady() { this.sensorStatus = SensorStatus.READY; return this.transition('onSensorReady'); }
