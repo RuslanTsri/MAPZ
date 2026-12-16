@@ -1531,7 +1531,7 @@ for (const r of playerResults) {
   - `pages`: публікація статичного прототипу `lab11/prototype/` у `public/` на GitLab Pages;
 - додатковий робочий процес [.github/workflows/ci.yml](../.github/workflows/ci.yml) для дзеркала GitHub (`RuslanTsri/MAPZ`).
 
-Статус конвеєрів GitLab (`https://gitlab.com/ipz234_tsri/mapz/-/pipelines`): **успішно виконано (`success`)**, актуальний Node-конвеєр **`#3208461655`** (`https://gitlab.com/ipz234_tsri/mapz/-/pipelines/3208461655`, коміт `9589a3f`, 27/27 тестів, покриття рядків **`93.22 %`**). Паралельний конвеєр GitHub Actions (`https://github.com/RuslanTsri/MAPZ/actions/runs/49834774939`, запуск **`#49834774939`**) також завершено зі статусом **`success`** (`Node.js 22`). Локальну й CI-працездатність тестів у середовищі `Node.js 22` підтверджено повністю (`27/27`, `fail 0`).
+Статус конвеєрів GitLab (`https://gitlab.com/ipz234_tsri/mapz/-/pipelines`): **успішно виконано (`success`)**, актуальний Node-конвеєр **`#3208515758`** (`https://gitlab.com/ipz234_tsri/mapz/-/pipelines/3208515758`, коміт `ca3265c`, 27/27 тестів, покриття рядків **`93.22 %`**). Паралельний конвеєр GitHub Actions (`https://github.com/RuslanTsri/MAPZ/actions/runs/49837059097`, запуск **`#49837059097`**) також завершено зі статусом **`success`** (`Node.js 22`). Локальну й CI-працездатність тестів у середовищі `Node.js 22` підтверджено повністю (`27/27`, `fail 0`).
 
 ### 4.5. Наскрізна простежуваність «вимога → модель → специфікація → код → тест → конвеєр»
 

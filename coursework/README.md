@@ -3,9 +3,9 @@
 **Студент:** Цимбалюк Руслан Іванович · **Група:** ІПЗ-23-4  
 **Керівник:** Власенко О. В.  
 **Предметна область:** **Tempo Metrics** — система спортивних тестувань (`STM32BLE`), офлайн-синхронізації (`SyncManager`) та аналітики для Innovation HUB Житомирської політехніки та ФК «Полісся».  
-**Конвеєри CI/CD (`Node.js 22`, коміт `9589a3f`):**  
-- GitLab CI/CD: `#3208461655` (`success`, покриття `93.22 %`) — https://gitlab.com/ipz234_tsri/mapz/-/pipelines/3208461655  
-- GitHub Actions: `#49834774939` (`success`) — https://github.com/RuslanTsri/MAPZ/actions/runs/49834774939  
+**Конвеєри CI/CD (`Node.js 22`, коміт `ca3265c`):**  
+- GitLab CI/CD: `#3208515758` (`success`, покриття `93.22 %`) — https://gitlab.com/ipz234_tsri/mapz/-/pipelines/3208515758  
+- GitHub Actions: `#49837059097` (`success`) — https://github.com/RuslanTsri/MAPZ/actions/runs/49837059097  
 
 > **Примітка (MVP та NDA):** виробничий код мобільного застосунку (`React Native / Expo`), серверного REST API ЖТДУ, міграцій PostgreSQL та прошивки `STM32BLE` належить до закритого MVP-продукту й не публікується у відкритому репозиторії згідно з NDA; у `lab11/prototype/` наведено відкритий прототип доменної моделі (`27/27` автотестів).
 
