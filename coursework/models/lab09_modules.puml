@@ -8,7 +8,7 @@ Boundary(api, "REST API сервер Житомирської політехні
   Component(analytics, "Модуль «Аналітика та експорт»", "TypeScript module", "Командні й загальні рейтинги, обчислення найкращих спроб (is_best), експорт звітів\nCa = 0, Ce = 3, I = 1,00")
   Component(sessions, "Модуль «Сесії та результати»", "TypeScript module", "Життєвий цикл Sessions, прийом Results (fullTime, gates), синхронізація черги\nCa = 1, Ce = 2, I = 0,67")
   Component(roster, "Модуль «Команди та гравці»", "TypeScript module", "CRUD Teams і Players, валідація пакетного імпорту CSV/XLSX\nCa = 2, Ce = 2, I = 0,50")
-  Component(auth, "Модуль «Автентифікація»", "TypeScript module", "Вхід через Email для ролей Тренер/Спортсмен, видача токенів\nCa = 2, Ce = 1, I = 0,33")
+  Component(auth, "Модуль «Автентифікація»", "TypeScript module", "Вхід через Email для ролей Тренер/Спортсмен, видача токенів\nCa = 1, Ce = 1, I = 0,50")
   Component(shared, "Модуль «Спільне ядро»", "TypeScript module", "DTO, валідатори, доступ до реляційної БД Політехніки\nCa = 4, Ce = 0, I = 0,00")
 }
 
