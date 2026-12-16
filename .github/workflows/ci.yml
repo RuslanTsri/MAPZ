@@ -16,6 +16,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
-      - name: Run UC1-UC12 and TK-01..TK-15 tests
-        run: node --test tests/uc.test.mjs tests/lab10.test.mjs
+          node-version: "22"
+      - name: Syntax check ES modules
+        run: |
+          node --check src/domain.js
+          node --check src/store.js
+          node --check src/syncManager.js
+          node --check src/importers.js
+          node --check src/seed.js
+          node --check src/app.js
+      - name: Run UC1-UC12 and TK-01..TK-15 tests with coverage
+        run: node --test --experimental-test-coverage tests/uc.test.mjs tests/lab10.test.mjs

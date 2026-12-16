@@ -45,7 +45,7 @@ test:
       coverage_report:
         coverage_format: cobertura
         path: lab11/prototype/reports/cobertura-coverage.xml
-  coverage: '/all files[^|]*\|[^|]*\|[^|]*\|[^|]*\|\s*([\d\.]+)/'
+  coverage: '/all files[^|]*\|\s*(\d+(?:\.\d+)?)/'
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH

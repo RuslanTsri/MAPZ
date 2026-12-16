@@ -1,13 +1,13 @@
 ﻿# AGENTS.md - Правила для AI-агента (Tempo Metrics, Lab 11)
 
 ## 1. Джерело істини
-Перед змінами коду звіряйся з моделями в `../models/` (копії артефактів ЛР1-10):
-- UC/актори: `../models/lab01_usecase.puml`
-- Класи/сутності: `../models/lab02_classes.puml`
-- Стани `TrainingSession` (T1-T16, guard attempts<3, H*): `../models/lab05_training_session_state.puml`
-- Інваріанти: `../models/lab07_spec_Z.txt`, `../models/lab07_spec_vdmsl.vdmsl`, `../models/lab08_static.als`, `../models/lab08_dynamic.als`
-- Архітектура/ADR: `../models/lab09_component.puml`, `../models/ADR-001_ztu_rest_api.md`
-- Тест-кейси: `../models/lab10_test_cases.csv`
+Перед змінами звіту чи прототипу звіряйся з моделями в `models/` (артефакти ЛР1-10):
+- UC/актори: `models/lab01_usecase.puml`
+- Класи/сутності: `models/lab02_classes.puml`
+- Стани `TrainingSession` (T1-T16, guard attempts<3, H*): `models/lab05_training_session_state.puml`
+- Інваріанти: `models/lab07_spec_z.txt`, `models/lab07_spec.vdmsl`, `models/lab08_static.als`, `models/lab08_dynamic.als`
+- Архітектура/ADR: `models/lab09_containers.puml`, `models/ADR-001_ztu_rest_api.md`
+- Процес BPMN: `models/lab10_tempo_process.bpmn`
 
 ## 2. Правила реалізації
 - Не вигадуй production-конфіг/секрети; REST API Житомирської політехніки та OTA/BLE у прототипі — мок.

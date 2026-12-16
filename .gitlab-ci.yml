@@ -1,5 +1,8 @@
-# CI/CD для git.ztu.edu.ua (Лаб. 11): перевірка прототипу Tempo Metrics
-stages: [build, test, deploy]
+# CI/CD для git.ztu.edu.ua (Лаб. 11): перевірка основного прототипу Tempo Metrics (Node.js 22)
+stages:
+  - build
+  - test
+  - deploy
 
 default:
   image: node:22-alpine
@@ -43,7 +46,7 @@ test:
       coverage_report:
         coverage_format: cobertura
         path: lab11/prototype/reports/cobertura-coverage.xml
-  coverage: '/all files[^|]*\|[^|]*\|[^|]*\|[^|]*\|\s*([\d\.]+)/'
+  coverage: '/all files[^|]*\|\s*(\d+(?:\.\d+)?)/'
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
